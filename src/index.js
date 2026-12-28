@@ -1,8 +1,7 @@
 require('dotenv').config();
-const { Client, GatewayIntentBits, Collection } = require('discord.js');
+const { Client, GatewayIntentBits, Collection, Events } = require('discord.js');
 const { loadCommands } = require('./handlers/commandHandler');
 const { loadEvents } = require('./handlers/eventHandler');
-const http = require('http');
 
 const client = new Client({
   intents: [
@@ -17,15 +16,23 @@ const client = new Client({
 client.commands = new Collection();
 client.cooldowns = new Collection();
 
-// Keep-alive HTTP server for Render
-const server = http.createServer((req, res) => {
-  res.writeHead(200);
-  res.end('OK');
-});
-server.listen(process.env.PORT || 3000);
+client.on(Events.Warn, msg => console.warn(`[Warn] ${msg}`));
+client.on(Events.Error, err => console.error('[Client Error]', err));
+client.on(Events.ShardDisconnect, event => console.error(`[Disconnect] Code ${event.code}`));
+process.on('unhandledRejection', err => console.error('[Unhandled]', err));
 
 (async () => {
-  await loadCommands(client);
-  await loadEvents(client);
-  await client.login(process.env.BOT_TOKEN);
+  try {
+    console.log('[Startup] Loading commands and events...');
+    await loadCommands(client);
+    await loadEvents(client);
+
+    if (!process.env.BOT_TOKEN) throw new Error('BOT_TOKEN is not set');
+
+    console.log('[Startup] Logging in to Discord...');
+    await client.login(process.env.BOT_TOKEN);
+  } catch (err) {
+    console.error('❌ [Startup] Bot failed to start:', err);
+    process.exit(1);
+  }
 })();
