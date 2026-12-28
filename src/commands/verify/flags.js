@@ -6,15 +6,19 @@ const {
 } = require('discord.js');
 const { getMemberByDiscordId, getMemberById } = require('../../utils/memberStore');
 const { getFlagsByMemberId } = require('../../utils/flagStore');
+const { getCases } = require('../../utils/caseStore');
+const { hasModRole } = require('../../utils/moderationService');
+const { ACTION_NAMES } = require('../../utils/moderationMessages');
+const { formatDuration } = require('../../utils/duration');
 const { ADMIN_ROLE_IDS } = require('../../utils/rolesConfig');
 
-const TYPE_EMOJI = { ban: '🔨', kick: '👢', warn: '⚠️', note: '📝' };
+const stamp = date => `<t:${Math.floor(new Date(date).getTime() / 1000)}:D>`;
 
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('flags')
-    .setDescription('View moderation flag history for a member')
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .setDescription('View moderation history for a user')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
     .addUserOption(opt =>
       opt.setName('user')
         .setDescription('Discord user to look up'))
@@ -22,60 +26,55 @@ module.exports = {
       opt.setName('memberid')
         .setDescription('Member ID to look up (e.g. ABC123)')),
 
-  async execute(interaction, client) {
+  async execute(interaction) {
     await interaction.deferReply({ flags: (1 << 6) });
 
-    const hasAdminRole = Array.isArray(ADMIN_ROLE_IDS) && ADMIN_ROLE_IDS.length > 0
-      && interaction.member.roles.cache.some(r => ADMIN_ROLE_IDS.includes(r.id));
-    if (!hasAdminRole) {
+    const allowed = hasModRole(interaction.member)
+      || interaction.member.roles.cache.some(r => ADMIN_ROLE_IDS.includes(r.id));
+    if (!allowed) {
       return interaction.editReply({ content: '⛔ You do not have permission to use this command.' });
     }
 
     const user     = interaction.options.getUser('user');
     const memberId = interaction.options.getString('memberid');
-
     if (!user && !memberId) {
       return interaction.editReply({ content: '⚠️ Please provide a user or Member ID.' });
     }
 
-    let record;
-    if (user)     record = await getMemberByDiscordId(user.id);
-    if (memberId) record = await getMemberById(memberId.toUpperCase());
+    const record = memberId
+      ? await getMemberById(memberId.toUpperCase())
+      : await getMemberByDiscordId(user.id);
+    if (memberId && !record) return interaction.editReply({ content: '⚠️ No member found.' });
 
-    if (!record) {
-      return interaction.editReply({ content: '⚠️ No member found.' });
-    }
+    const discordId = record?.discord_id ?? user.id;
+    const [cases, flags] = await Promise.all([
+      getCases(discordId, record?.member_id),
+      record ? getFlagsByMemberId(record.member_id) : [],
+    ]);
 
-    const flags = await getFlagsByMemberId(record.member_id);
-
-    const headerText = [
-      `### 🚩 Flag History — \`${record.member_id}\``,
-      `> **Discord:** <@${record.discord_id}> (${record.discord_name})`,
-      record.roblox_name ? `> **Roblox:** @${record.roblox_name}` : null,
-      `> **Total Flags:** ${flags.length}`,
+    const header = [
+      `### 🚩 Moderation History`,
+      `> **Discord:** <@${discordId}>`,
+      `> **Member ID:** ${record ? `\`${record.member_id}\`` : 'Not verified'}`,
+      record?.roblox_name ? `> **Roblox:** @${record.roblox_name}` : null,
     ].filter(Boolean).join('\n');
 
-    if (flags.length === 0) {
-      const container = new ContainerBuilder()
-        .addTextDisplayComponents(t => t.setContent(headerText))
-        .addSeparatorComponents(s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large))
-        .addTextDisplayComponents(t => t.setContent('*No flags on record.*'));
+    const caseLines = cases.map(c => {
+      const length = c.type === 'mute' || c.type === 'ban' ? ` (${formatDuration(c.duration_ms)})` : '';
+      const status = c.revoked ? ' *(reversed)*' : '';
+      return `**#${c.case_id} ${ACTION_NAMES[c.type]}**${length} on ${stamp(c.created_at)} by <@${c.moderator_id}>${status}\n> ${c.reason}`;
+    });
+    // Older records from before the moderation system
+    const flagLines = flags.slice(0, 5).map(f =>
+      `**${f.type.toUpperCase()}** on ${stamp(f.created_at)}${f.moderator_id ? ` by <@${f.moderator_id}>` : ''}\n> ${String(f.reason).slice(0, 150)}`);
 
-      return interaction.editReply({ components: [container], flags: (1 << 15) });
-    }
-
-    const flagLines = flags.map(f => {
-      const emoji = TYPE_EMOJI[f.type] ?? '🚩';
-      const time  = `<t:${Math.floor(new Date(f.created_at).getTime() / 1000)}:D>`;
-      const mod   = f.moderator_id ? ` — by <@${f.moderator_id}>` : '';
-      return `${emoji} **${f.type.toUpperCase()}** on ${time}${mod}\n> ${f.reason}`;
-    }).join('\n\n');
+    const body = [...caseLines, ...flagLines].join('\n\n').slice(0, 3500) || '*Nothing on record.*';
 
     const container = new ContainerBuilder()
-      .addTextDisplayComponents(t => t.setContent(headerText))
+      .addTextDisplayComponents(t => t.setContent(header))
       .addSeparatorComponents(s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large))
-      .addTextDisplayComponents(t => t.setContent(flagLines));
+      .addTextDisplayComponents(t => t.setContent(body));
 
-    return interaction.editReply({ components: [container], flags: (1 << 15) });
+    return interaction.editReply({ components: [container], flags: (1 << 15), allowedMentions: { parse: [] } });
   },
 };

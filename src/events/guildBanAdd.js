@@ -7,6 +7,9 @@ module.exports = {
   async execute(auditEntry, guild) {
     if (auditEntry.action !== AuditLogEvent.MemberBanAdd) return;
 
+    // Bans made through Atlas are already saved as moderation cases
+    if (auditEntry.executorId === guild.client.user.id) return;
+
     const user      = auditEntry.target;
     const moderator = auditEntry.executor;
     const reason    = auditEntry.reason ?? 'No reason provided';

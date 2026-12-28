@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { countPunishments } = require('./caseStore');
 
 let connected = false;
 async function connect() {
@@ -42,7 +43,13 @@ async function getFlagsByDiscordId(discordId) {
 
 async function getFlagCount(memberId) {
   await connect();
-  return Flag.countDocuments({ member_id: memberId });
+  // Includes moderation cases, including ones from before the user verified
+  const member = await mongoose.models.Member?.findOne({ member_id: memberId });
+  const [flags, cases] = await Promise.all([
+    Flag.countDocuments({ member_id: memberId }),
+    countPunishments(member?.discord_id ?? null, memberId),
+  ]);
+  return flags + cases;
 }
 
 module.exports = { addFlag, getFlagsByMemberId, getFlagsByDiscordId, getFlagCount };

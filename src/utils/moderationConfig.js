@@ -1,0 +1,35 @@
+/** Settings for the moderation system. */
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+
+module.exports = {
+  MOD_ROLE_IDS: ['1587253716606787755', '1512630272015994930'],
+  MOD_LOG_CHANNEL_ID: '1512477979199016960',
+  APPEAL_URL: 'https://appeal.gg/7NgHSzXMDq',
+  EMOJI: '<:ambershield:1511380341514834000>',
+
+  DAY,
+  MAX_MUTE_MS: 28 * DAY,
+  MAX_BAN_MS: 365 * DAY,
+  MUTE_APPEAL_MIN_MS: 3 * DAY,
+  BAN_APPEAL_MIN_MS: 30 * DAY,
+
+  REASONS: [
+    'Disrespect',
+    'NSFW content/images',
+    'Excessive profanity',
+    'Discriminatory remarks or actions',
+    'Chat Flood/Spam',
+    'Unallowed Advertisement',
+    'Sensitive Topics',
+    'Unreasonable pings/ping spam',
+    'Threats',
+    'Impersonation',
+    'Raiding',
+    'Uncooperative with Moderators',
+    'Consequence Evasion',
+    'Drama',
+    'Noncompliant with Discord TOS (includes underage)',
+  ],
+};
