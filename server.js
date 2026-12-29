@@ -4,6 +4,7 @@ const axios   = require('axios');
 const { addMember } = require('./src/utils/memberStore');
 const { isBlacklisted } = require('./src/utils/blacklistStore');
 const { addFlag, getFlagCount } = require('./src/utils/flagStore');
+const { signState, readState, startSession } = require('./src/utils/verifyState');
 
 const app = express();
 
@@ -107,16 +108,14 @@ app.get('/terms', (req, res) => {
 app.get('/verify', (req, res) => {
   const { token, appId } = req.query;
 
-  const state = token && appId
-    ? Buffer.from(JSON.stringify({ token, appId })).toString('base64')
-    : '';
+  const state = signState({ token, appId, nonce: startSession(res) });
 
   const params = new URLSearchParams({
     client_id:     CLIENT_ID,
     redirect_uri:  REDIRECT_URI,
     response_type: 'code',
     scope:         'identify',
-    ...(state && { state }),
+    state,
   });
 
   res.redirect(`https://discord.com/oauth2/authorize?${params}`);
@@ -127,15 +126,10 @@ app.get('/callback', async (req, res) => {
   const { code, state } = req.query;
   if (!code) return res.send('<h2>❌ No code provided.</h2>');
 
-  let interactionToken = null;
-  let appId = null;
-  if (state) {
-    try {
-      const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf8'));
-      interactionToken = decoded.token;
-      appId = decoded.appId;
-    } catch {}
-  }
+  const started = readState(state, req);
+  if (!started) return res.send('<h2>❌ This verification link is invalid or expired. Please click Begin Verification again.</h2>');
+  const interactionToken = started.token ?? null;
+  const appId = started.appId ?? null;
 
   try {
     // Exchange Discord code for access token
@@ -162,36 +156,18 @@ app.get('/callback', async (req, res) => {
 
     // Check Discord blacklist
     if (await isBlacklisted('discord', discordId)) {
-      // Alert if re-verifying member has flags
-    try {
-      const flagCount = await getFlagCount(member.member_id);
-      if (!isNew && flagCount > 0) {
-        await sendVerifyLog({
-          emoji: '⚠️',
-          title: 'Flagged Member Re-Verified',
-          lines: [
-            `**Member ID:** \`${member.member_id}\``,
-            `**Discord:** @${discordUsername} (ID: \`${discordId}\`)`,
-            `**Roblox:** @${robloxUsername} (ID: \`${robloxId}\`)`,
-            `**Flags on Record:** ${flagCount}`,
-          ],
-        });
-      }
-    } catch (err) {
-      console.error('[Verify] Flag check error:', err.message);
-    }
-
-    await sendVerifyLog({ emoji: '⛔', title: 'Verification Blocked (Blacklisted)', lines: [`**Type:** Discord ID`, `**Account ID:** \`${discordId}\``] });
+      await sendVerifyLog({ emoji: '⛔', title: 'Verification Blocked (Blacklisted)', lines: [`**Type:** Discord ID`, `**Account ID:** \`${discordId}\``] });
       return res.send('<h2>❌ Something went wrong during verification. Please try again.</h2>');
     }
 
     // Store Discord info in state and redirect to Roblox OAuth2
-    const robloxState = Buffer.from(JSON.stringify({
+    const robloxState = signState({
       discordId,
       discordUsername,
       interactionToken,
       appId,
-    })).toString('base64');
+      nonce: started.nonce,
+    });
 
     const baseUrl = process.env.VERIFY_URL;
     const robloxParams = new URLSearchParams({
@@ -215,16 +191,9 @@ app.get('/roblox-callback', async (req, res) => {
   const { code, state } = req.query;
   if (!code) return res.send('<h2>❌ No Roblox code provided.</h2>');
 
-  let discordId, discordUsername, interactionToken, appId;
-  try {
-    const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf8'));
-    discordId          = decoded.discordId;
-    discordUsername    = decoded.discordUsername;
-    interactionToken   = decoded.interactionToken;
-    appId              = decoded.appId;
-  } catch {
-    return res.send('<h2>❌ Invalid state. Please try again.</h2>');
-  }
+  const decoded = readState(state, req);
+  if (!decoded?.discordId) return res.send('<h2>❌ This verification link is invalid or expired. Please click Begin Verification again.</h2>');
+  const { discordId, discordUsername, interactionToken, appId } = decoded;
 
   try {
     const baseUrl = process.env.VERIFY_URL;
@@ -254,26 +223,7 @@ app.get('/roblox-callback', async (req, res) => {
 
     // Check Roblox blacklist
     if (await isBlacklisted('roblox', robloxId)) {
-      // Alert if re-verifying member has flags
-    try {
-      const flagCount = await getFlagCount(member.member_id);
-      if (!isNew && flagCount > 0) {
-        await sendVerifyLog({
-          emoji: '⚠️',
-          title: 'Flagged Member Re-Verified',
-          lines: [
-            `**Member ID:** \`${member.member_id}\``,
-            `**Discord:** @${discordUsername} (ID: \`${discordId}\`)`,
-            `**Roblox:** @${robloxUsername} (ID: \`${robloxId}\`)`,
-            `**Flags on Record:** ${flagCount}`,
-          ],
-        });
-      }
-    } catch (err) {
-      console.error('[Verify] Flag check error:', err.message);
-    }
-
-    await sendVerifyLog({ emoji: '⛔', title: 'Verification Blocked (Blacklisted)', lines: [`**Type:** Roblox ID`, `**Account ID:** \`${robloxId}\``] });
+      await sendVerifyLog({ emoji: '⛔', title: 'Verification Blocked (Blacklisted)', lines: [`**Type:** Roblox ID`, `**Account ID:** \`${robloxId}\``] });
       return res.send('<h2>❌ Something went wrong during verification. Please try again.</h2>');
     }
 

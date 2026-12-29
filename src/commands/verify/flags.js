@@ -3,6 +3,9 @@ const {
   PermissionFlagsBits,
   ContainerBuilder,
   SeparatorSpacingSize,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
 } = require('discord.js');
 const { getMemberByDiscordId, getMemberById } = require('../../utils/memberStore');
 const { getFlagsByMemberId } = require('../../utils/flagStore');
@@ -13,6 +16,56 @@ const { formatDuration } = require('../../utils/duration');
 const { ADMIN_ROLE_IDS } = require('../../utils/rolesConfig');
 
 const stamp = date => `<t:${Math.floor(new Date(date).getTime() / 1000)}:D>`;
+
+const PER_PAGE = 5;
+
+const canView = member => hasModRole(member) || member.roles.cache.some(r => ADMIN_ROLE_IDS.includes(r.id));
+
+async function buildHistory(discordId, record, page) {
+  const [cases, flags] = await Promise.all([
+    getCases(discordId, record?.member_id, 500),
+    record ? getFlagsByMemberId(record.member_id) : [],
+  ]);
+
+  const caseLines = cases.map(c => {
+    const length = c.type === 'mute' || c.type === 'ban' ? ` (${formatDuration(c.duration_ms)})` : '';
+    const status = c.revoked ? ' *(reversed)*' : '';
+    return `**#${c.case_id} ${ACTION_NAMES[c.type]}**${length} on ${stamp(c.created_at)} by <@${c.moderator_id}>${status}\n> ${c.reason}`;
+  });
+  // Older records from before the moderation system
+  const flagLines = [...flags].map(f =>
+    `**${f.type.toUpperCase()}** on ${stamp(f.created_at)}${f.moderator_id ? ` by <@${f.moderator_id}>` : ''}\n> ${String(f.reason).slice(0, 150)}`);
+
+  const entries = [...caseLines, ...flagLines];
+  const pages = Math.max(1, Math.ceil(entries.length / PER_PAGE));
+  const current = Math.min(Math.max(page, 0), pages - 1);
+  const body = entries.slice(current * PER_PAGE, (current + 1) * PER_PAGE).join('\n\n') || '*Nothing on record.*';
+
+  const header = [
+    `### 🚩 Moderation History`,
+    `> **Discord:** <@${discordId}>`,
+    `> **Member ID:** ${record ? `\`${record.member_id}\`` : 'Not verified'}`,
+    record?.roblox_name ? `> **Roblox:** @${record.roblox_name}` : null,
+    `> **Entries:** ${entries.length}`,
+  ].filter(Boolean).join('\n');
+
+  const container = new ContainerBuilder()
+    .addTextDisplayComponents(t => t.setContent(header))
+    .addSeparatorComponents(s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large))
+    .addTextDisplayComponents(t => t.setContent(body));
+
+  if (pages > 1) {
+    const button = (id, label, disabled) => new ButtonBuilder()
+      .setCustomId(id).setLabel(label).setStyle(ButtonStyle.Secondary).setDisabled(disabled);
+    container.addActionRowComponents(new ActionRowBuilder().addComponents(
+      button(`flags:prev:${discordId}:${current - 1}`, 'Previous', current === 0),
+      button('flags:count', `Page ${current + 1}/${pages}`, true),
+      button(`flags:next:${discordId}:${current + 1}`, 'Next', current === pages - 1),
+    ));
+  }
+
+  return { components: [container], flags: (1 << 15), allowedMentions: { parse: [] } };
+}
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -28,10 +81,7 @@ module.exports = {
 
   async execute(interaction) {
     await interaction.deferReply({ flags: (1 << 6) });
-
-    const allowed = hasModRole(interaction.member)
-      || interaction.member.roles.cache.some(r => ADMIN_ROLE_IDS.includes(r.id));
-    if (!allowed) {
+    if (!canView(interaction.member)) {
       return interaction.editReply({ content: '⛔ You do not have permission to use this command.' });
     }
 
@@ -46,35 +96,16 @@ module.exports = {
       : await getMemberByDiscordId(user.id);
     if (memberId && !record) return interaction.editReply({ content: '⚠️ No member found.' });
 
-    const discordId = record?.discord_id ?? user.id;
-    const [cases, flags] = await Promise.all([
-      getCases(discordId, record?.member_id),
-      record ? getFlagsByMemberId(record.member_id) : [],
-    ]);
+    return interaction.editReply(await buildHistory(record?.discord_id ?? user.id, record, 0));
+  },
 
-    const header = [
-      `### 🚩 Moderation History`,
-      `> **Discord:** <@${discordId}>`,
-      `> **Member ID:** ${record ? `\`${record.member_id}\`` : 'Not verified'}`,
-      record?.roblox_name ? `> **Roblox:** @${record.roblox_name}` : null,
-    ].filter(Boolean).join('\n');
-
-    const caseLines = cases.map(c => {
-      const length = c.type === 'mute' || c.type === 'ban' ? ` (${formatDuration(c.duration_ms)})` : '';
-      const status = c.revoked ? ' *(reversed)*' : '';
-      return `**#${c.case_id} ${ACTION_NAMES[c.type]}**${length} on ${stamp(c.created_at)} by <@${c.moderator_id}>${status}\n> ${c.reason}`;
-    });
-    // Older records from before the moderation system
-    const flagLines = flags.slice(0, 5).map(f =>
-      `**${f.type.toUpperCase()}** on ${stamp(f.created_at)}${f.moderator_id ? ` by <@${f.moderator_id}>` : ''}\n> ${String(f.reason).slice(0, 150)}`);
-
-    const body = [...caseLines, ...flagLines].join('\n\n').slice(0, 3500) || '*Nothing on record.*';
-
-    const container = new ContainerBuilder()
-      .addTextDisplayComponents(t => t.setContent(header))
-      .addSeparatorComponents(s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large))
-      .addTextDisplayComponents(t => t.setContent(body));
-
-    return interaction.editReply({ components: [container], flags: (1 << 15), allowedMentions: { parse: [] } });
+  async handleButton(interaction) {
+    if (!canView(interaction.member)) {
+      return interaction.reply({ content: '⛔ You do not have permission to do that.', flags: (1 << 6) });
+    }
+    const [, , discordId, page] = interaction.customId.split(':');
+    await interaction.deferUpdate();
+    const record = await getMemberByDiscordId(discordId);
+    return interaction.editReply(await buildHistory(discordId, record, Number(page)));
   },
 };

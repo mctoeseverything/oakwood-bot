@@ -17,6 +17,8 @@ const caseSchema = new mongoose.Schema({
   active:       { type: Boolean, default: false }, // a mute or ban still in effect
   revoked:      { type: Boolean, default: false }, // reversed by a moderator
   created_at:   { type: Date, default: Date.now },
+  notes:        { type: [{ author_id: String, text: String, at: Date }], default: [] }, // staff only
+  edits:        { type: [{ editor_id: String, old_reason: String, at: Date }], default: [] },
 });
 
 const Case = mongoose.models.ModCase || mongoose.model('ModCase', caseSchema);
@@ -102,7 +104,22 @@ async function countPunishments(discordId, memberId = null) {
   return Case.countDocuments({ ...userQuery(discordId, memberId), type: { $in: PUNISHMENTS }, revoked: false });
 }
 
+async function editCase(caseId, { editorId, reason, note }) {
+  await connect();
+  const current = await Case.findOne({ case_id: caseId }).lean();
+  if (!current) return null;
+  const update = { $push: {} };
+  if (reason && reason !== current.reason) {
+    update.$set = { reason };
+    update.$push.edits = { editor_id: editorId, old_reason: current.reason, at: new Date() };
+  }
+  if (note) update.$push.notes = { author_id: editorId, text: note, at: new Date() };
+  if (!Object.keys(update.$push).length) return current;
+  return Case.findOneAndUpdate({ case_id: caseId }, update, { returnDocument: 'after' }).lean();
+}
+
 module.exports = {
+  editCase,
   createCase, deleteCase, getCase, getCases, getActiveWarnings,
   revokeCase, revokeLatest, endActive, getExpired, deactivate, countPunishments,
 };
