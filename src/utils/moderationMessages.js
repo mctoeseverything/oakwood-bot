@@ -69,7 +69,7 @@ const rejoinButton = () => new ButtonBuilder()
 /** The DM sent when a warning, mute or ban is undone. */
 function buildReversalNotice({ type, userId, reason }) {
   const action = { unwarn: 'Unwarn', unmute: 'Unmute', unban: 'Unban' }[type];
-  const gap = s => s.setDivider(false).setSpacing(SeparatorSpacingSize.Large);
+  const gap = s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large);
 
   const container = new ContainerBuilder()
     .addTextDisplayComponents(t => t.setContent(
