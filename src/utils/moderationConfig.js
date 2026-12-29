@@ -6,6 +6,7 @@ const DAY = 24 * HOUR;
 module.exports = {
   MOD_ROLE_IDS: ['1587253716606787755', '1512630272015994930'],
   MOD_LOG_CHANNEL_ID: '1512477979199016960',
+  SERVER_INVITE_URL: 'https://discord.gg/7NgHSzXMDq', // Rejoin Server button
   APPEAL_URL: 'https://appeal.gg/7NgHSzXMDq',
   EMOJI: '<:ambershield:1511380341514834000>',
 
@@ -14,6 +15,16 @@ module.exports = {
   MAX_BAN_MS: 365 * DAY,
   MUTE_APPEAL_MIN_MS: 3 * DAY,
   BAN_APPEAL_MIN_MS: 30 * DAY,
+
+  // Moderators are told about a user's recent history before punishing them again.
+  HISTORY_WINDOW_MS: 60 * DAY,
+  // Reasons in the same group count as similar. A reason always matches itself.
+  SIMILAR_REASONS: [
+    ['Chat Flood/Spam', 'Unreasonable pings/ping spam', 'Unallowed Advertisement', 'Raiding'],
+    ['Disrespect', 'Drama', 'Threats', 'Discriminatory remarks or actions', 'Excessive profanity'],
+    ['NSFW content/images', 'Sensitive Topics'],
+    ['Uncooperative with Moderators', 'Consequence Evasion'],
+  ],
 
   REASONS: [
     'Disrespect',

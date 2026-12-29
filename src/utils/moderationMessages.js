@@ -58,19 +58,37 @@ function appealText(type, durationMs) {
       return `**Appeals Process**\nBecause your ban is ${length}, you have the opportunity to appeal. ${appealHow}\n\n**Disputes**\n${DISPUTE_INTRO} ${dispute} ${DISPUTE_WARNING}`;
     }
 
-    case 'unwarn':
-      return 'A warning on your record has been removed by our team. No further action is needed.';
-    case 'unmute':
-      return 'Your mute has been lifted by our team. You may now participate in the server again.';
-    case 'unban':
-      return 'Your ban has been lifted by our team. You may now rejoin the server.';
     default:
       return '';
   }
 }
 
+const rejoinButton = () => new ButtonBuilder()
+  .setStyle(ButtonStyle.Link).setLabel('Rejoin Server').setURL(config.SERVER_INVITE_URL);
+
+/** The DM sent when a warning, mute or ban is undone. */
+function buildReversalNotice({ type, userId, reason }) {
+  const action = { unwarn: 'Unwarn', unmute: 'Unmute', unban: 'Unban' }[type];
+  const gap = s => s.setDivider(false).setSpacing(SeparatorSpacingSize.Large);
+
+  const container = new ContainerBuilder()
+    .addTextDisplayComponents(t => t.setContent(
+      `### ${config.EMOJI} Amber Corporation: Moderation Notice\n<@${userId}>, this message is regarding an update to your recent moderation case.`))
+    .addSeparatorComponents(gap)
+    .addTextDisplayComponents(t => t.setContent(`Action: \`${action}\`\nReason: \`${reason.replace(/`/g, "'")}\``))
+    .addSeparatorComponents(gap)
+    .addTextDisplayComponents(t => t.setContent(
+      'If you wish to return to the server, please educate yourself on our guidelines next time. Repeat violations carry more severe punishments.'));
+
+  if (type === 'unban') container.addActionRowComponents(new ActionRowBuilder().addComponents(rejoinButton()));
+
+  return { components: [container], flags: (1 << 15) };
+}
+
 /** The DM sent to the punished user. */
-function buildNotice({ type, userId, reason, durationMs = null, expiresAt = null, inviteUrl = null }) {
+function buildNotice({ type, userId, reason, durationMs = null, expiresAt = null }) {
+  if (type.startsWith('un')) return buildReversalNotice({ type, userId, reason });
+
   const details = [`Action: \`${ACTION_NAMES[type]}\``];
   if (type === 'mute' || type === 'ban') {
     details.push(`Duration: \`${formatDuration(durationMs)}\``);
@@ -89,17 +107,16 @@ function buildNotice({ type, userId, reason, durationMs = null, expiresAt = null
     .addSeparatorComponents(gap)
     .addTextDisplayComponents(t => t.setContent(appealText(type, durationMs)))
     .addSeparatorComponents(line)
-    // Reversals are not violations, so their footer is shorter
     .addTextDisplayComponents(t => t.setContent(
-      `-# This notice is being sent on behalf of the moderation team at Amber Corporation${type.startsWith('un') ? '' : ', and serves as an official notice of your violation'}.`));
+      '-# This notice is being sent on behalf of the moderation team at Amber Corporation, and serves as an official notice of your violation.'));
 
   // Link buttons always render gray
   let button = null;
   if (type === 'mute' || type === 'ban') {
     button = new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Appeal')
       .setURL(config.APPEAL_URL).setDisabled(!isAppealable(type, durationMs));
-  } else if ((type === 'kick' || type === 'unban') && inviteUrl) {
-    button = new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Rejoin Server').setURL(inviteUrl);
+  } else if (type === 'kick') {
+    button = rejoinButton();
   }
   if (button) container.addActionRowComponents(new ActionRowBuilder().addComponents(button));
 
