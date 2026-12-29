@@ -10,6 +10,7 @@ const client = new Client({
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.MessageContent,
     GatewayIntentBits.GuildModeration, // replaces GuildBans
+    GatewayIntentBits.AutoModerationExecution,
   ],
 });
 
