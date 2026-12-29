@@ -15,6 +15,16 @@ module.exports = {
   MUTE_APPEAL_MIN_MS: 3 * DAY,
   BAN_APPEAL_MIN_MS: 30 * DAY,
 
+  // Moderators are told about a user's recent history before punishing them again.
+  HISTORY_WINDOW_MS: 60 * DAY,
+  // Reasons in the same group count as similar. A reason always matches itself.
+  SIMILAR_REASONS: [
+    ['Chat Flood/Spam', 'Unreasonable pings/ping spam', 'Unallowed Advertisement', 'Raiding'],
+    ['Disrespect', 'Drama', 'Threats', 'Discriminatory remarks or actions', 'Excessive profanity'],
+    ['NSFW content/images', 'Sensitive Topics'],
+    ['Uncooperative with Moderators', 'Consequence Evasion'],
+  ],
+
   REASONS: [
     'Disrespect',
     'NSFW content/images',

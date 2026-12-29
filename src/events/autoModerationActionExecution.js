@@ -2,8 +2,7 @@ const { Events } = require('discord.js');
 const config = require('../utils/moderationConfig');
 const store = require('../utils/caseStore');
 const { getMemberByDiscordId } = require('../utils/memberStore');
-const { buildNotice, buildModLog } = require('../utils/moderationMessages');
-const { hasModRole } = require('../utils/moderationService');
+const { hasModRole, applyPunishment } = require('../utils/moderationService');
 
 const MUTE_MS = config.DAY; // 24 hours
 
@@ -35,37 +34,12 @@ async function mute(guild, userId, ruleName, reason) {
     if (cases.some(c => c.type === 'mute' && c.active && new Date(c.expires_at) > Date.now())) return;
   }
 
-  const expiresAt = new Date(Date.now() + MUTE_MS);
   const record = await getMemberByDiscordId(userId);
-  const saved = await store.createCase({
-    member_id: record?.member_id ?? null,
-    discord_id: userId,
-    type: 'mute',
-    reason,
-    moderator_id: guild.client.user.id,
-    duration_ms: MUTE_MS,
-    expires_at: expiresAt,
-    active: true,
+  await applyPunishment({
+    guild, user: target.user, target, memberId: record?.member_id ?? null,
+    type: 'mute', reason, durationMs: MUTE_MS,
+    moderatorId: guild.client.user.id, auditName: `AutoMod (${ruleName})`,
   });
-
-  try {
-    await target.timeout(MUTE_MS, `Case #${saved.case_id} AutoMod: ${ruleName}`.slice(0, 512));
-  } catch (err) {
-    await store.deleteCase(saved.case_id);
-    throw err;
-  }
-  await store.endActive(userId, 'mute', { exceptCaseId: saved.case_id });
-
-  const dm = await target.user
-    .send(buildNotice({ type: 'mute', userId, reason, durationMs: MUTE_MS, expiresAt }))
-    .catch(() => null);
-
-  try {
-    const channel = await guild.client.channels.fetch(config.MOD_LOG_CHANNEL_ID);
-    await channel.send(buildModLog({ record: saved, dmDelivered: !!dm }));
-  } catch (err) {
-    console.error('[AutoMod] Failed to send log:', err.message);
-  }
 }
 
 module.exports = {

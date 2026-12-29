@@ -2,11 +2,14 @@ const config = require('./moderationConfig');
 const store = require('./caseStore');
 const { getMemberByDiscordId } = require('./memberStore');
 const { parseDuration } = require('./duration');
+const { findSimilar, buildHistoryNotice, textPayload } = require('./recentHistory');
 const { ACTION_NAMES, buildNotice, buildModLog } = require('./moderationMessages');
 
 const UNKNOWN_MEMBER = 10007;
 const UNKNOWN_BAN = 10026;
 const EPHEMERAL = 1 << 6;
+const PENDING_MS = 10 * 60 * 1000;
+const pending = new Map(); // punishments waiting on Continue or Cancel
 
 const hasModRole = member => member.roles.cache.some(r => config.MOD_ROLE_IDS.includes(r.id));
 
@@ -57,16 +60,57 @@ async function sendModLog(client, payload) {
   }
 }
 
-async function getInvite(interaction) {
+async function getInvite(guild, fallbackChannel) {
   if (process.env.SERVER_INVITE_URL) return process.env.SERVER_INVITE_URL;
   try {
-    const channel = interaction.guild.systemChannel ?? interaction.channel;
+    const channel = guild.systemChannel ?? fallbackChannel;
     const invite = await channel.createInvite({ maxAge: 0, maxUses: 1, unique: true, reason: 'Moderation rejoin link' });
     return invite.url;
   } catch (err) {
     console.error('[Moderation] Could not create an invite:', err.message);
     return null;
   }
+}
+
+/** Records, applies, notifies and logs a punishment. Throws if Discord refuses it. */
+async function applyPunishment({ guild, channel, user, target, memberId, type, reason, durationMs = null, moderatorId, auditName }) {
+  const expiresAt = durationMs ? new Date(Date.now() + durationMs) : null;
+  // Saved first so nothing goes unrecorded. Removed again if Discord refuses.
+  const saved = await store.createCase({
+    member_id: memberId,
+    discord_id: user.id,
+    type,
+    reason,
+    moderator_id: moderatorId,
+    duration_ms: durationMs,
+    expires_at: expiresAt,
+    active: type === 'mute' || type === 'ban',
+  });
+
+  const inviteUrl = type === 'kick' ? await getInvite(guild, channel) : null;
+  const notice = buildNotice({ type, userId: user.id, reason, durationMs, expiresAt, inviteUrl });
+  const auditReason = `Case #${saved.case_id} by ${auditName}: ${reason}`.slice(0, 512);
+  let dm = null;
+
+  try {
+    // Kicked and banned users may be unreachable afterwards, so DM them first
+    if (type === 'kick' || type === 'ban') dm = await sendDm(user, notice);
+
+    if (type === 'mute') await target.timeout(durationMs, auditReason);
+    if (type === 'kick') await target.kick(auditReason);
+    if (type === 'ban') await guild.bans.create(user.id, { reason: auditReason });
+  } catch (err) {
+    await store.deleteCase(saved.case_id);
+    await dm?.delete().catch(() => {});
+    throw err;
+  }
+
+  if (type === 'warn' || type === 'mute') dm = await sendDm(user, notice);
+  // A new mute or ban replaces the previous one
+  if (type === 'mute' || type === 'ban') await store.endActive(user.id, type, { exceptCaseId: saved.case_id });
+
+  await sendModLog(guild.client, buildModLog({ record: saved, dmDelivered: !!dm }));
+  return { saved, delivered: !!dm };
 }
 
 const reply = (interaction, content) => interaction.editReply({ content, allowedMentions: { parse: [] } });
@@ -110,45 +154,55 @@ async function punish(interaction, type) {
   const problem = checkTarget(interaction, user, target, type);
   if (problem) return reply(interaction, `⚠️ ${problem}`);
 
-  const expiresAt = durationMs ? new Date(Date.now() + durationMs) : null;
-  // Saved first so nothing goes unrecorded. Removed again if Discord refuses.
-  const saved = await store.createCase({
-    member_id: memberId,
-    discord_id: user.id,
-    type,
-    reason,
-    moderator_id: interaction.user.id,
-    duration_ms: durationMs,
-    expires_at: expiresAt,
-    active: type === 'mute' || type === 'ban',
-  });
-
-  const inviteUrl = type === 'kick' ? await getInvite(interaction) : null;
-  const notice = buildNotice({ type, userId: user.id, reason, durationMs, expiresAt, inviteUrl });
-  const auditReason = `Case #${saved.case_id} by ${interaction.user.tag}: ${reason}`;
-  let dm = null;
-
-  try {
-    // Kicked and banned users may be unreachable afterwards, so DM them first
-    if (type === 'kick' || type === 'ban') dm = await sendDm(user, notice);
-
-    if (type === 'mute') await target.timeout(durationMs, auditReason);
-    if (type === 'kick') await target.kick(auditReason);
-    if (type === 'ban') await interaction.guild.bans.create(user.id, { reason: auditReason });
-  } catch (err) {
-    console.error(`[Moderation] ${type} failed:`, err);
-    await store.deleteCase(saved.case_id);
-    await dm?.delete().catch(() => {});
-    return reply(interaction, `❌ Discord refused the ${type}: ${err.message}`);
+  const action = { user, memberId, type, reason, durationMs };
+  const similar = await findSimilar(user.id, memberId, reason);
+  if (!similar.length) {
+    const message = await carryOut(interaction, target, action);
+    return reply(interaction, message);
   }
 
-  if (type === 'warn' || type === 'mute') dm = await sendDm(user, notice);
-  // A new mute or ban replaces the previous one
-  if (type === 'mute' || type === 'ban') await store.endActive(user.id, type, { exceptCaseId: saved.case_id });
+  // Hold the punishment until the moderator has seen the history
+  const id = interaction.id;
+  pending.set(id, action);
+  setTimeout(() => pending.delete(id), PENDING_MS).unref();
+  return interaction.editReply(buildHistoryNotice({ id, user, type, similar }));
+}
 
-  await sendModLog(interaction.client, buildModLog({ record: saved, dmDelivered: !!dm }));
-  return reply(interaction,
-    `✅ ${ACTION_NAMES[type]} applied to <@${user.id}> (Case #${saved.case_id}).${dm ? '' : ' They could not be sent a DM.'}`);
+/** Applies the punishment and returns what to tell the moderator. */
+async function carryOut(interaction, target, action) {
+  const { user, type } = action;
+  try {
+    const { saved, delivered } = await applyPunishment({
+      ...action, target, guild: interaction.guild, channel: interaction.channel,
+      moderatorId: interaction.user.id, auditName: interaction.user.tag,
+    });
+    return `✅ ${ACTION_NAMES[type]} applied to <@${user.id}> (Case #${saved.case_id}).${delivered ? '' : ' They could not be sent a DM.'}`;
+  } catch (err) {
+    console.error(`[Moderation] ${type} failed:`, err);
+    return `❌ Discord refused the ${type}: ${err.message}`;
+  }
+}
+
+/** The Continue and Cancel buttons on a history notice. */
+async function handleConfirmation(interaction) {
+  const [, choice, id] = interaction.customId.split(':');
+  if (!hasModRole(interaction.member)) {
+    return interaction.reply({ content: '⛔ You do not have permission to do that.', flags: EPHEMERAL });
+  }
+
+  await interaction.deferUpdate();
+  const finish = content => interaction.editReply(textPayload(content));
+
+  const action = pending.get(id);
+  pending.delete(id); // a double click cannot punish twice
+  if (!action) return finish('⚠️ This has expired. Run the command again.');
+  if (choice === 'cancel') return finish('Cancelled. No punishment was applied.');
+
+  // Things may have changed while the notice was open
+  const target = await fetchMember(interaction.guild, action.user.id);
+  const problem = checkTarget(interaction, action.user, target, action.type);
+  if (problem) return finish(`⚠️ ${problem}`);
+  return finish(await carryOut(interaction, target, action));
 }
 
 /** /unwarn, /unmute, /unban */
@@ -194,7 +248,7 @@ async function reverse(interaction, type) {
   const saved = await store.createCase({
     member_id: memberId, discord_id: user.id, type, reason, moderator_id: interaction.user.id,
   });
-  const inviteUrl = type === 'unban' ? await getInvite(interaction) : null;
+  const inviteUrl = type === 'unban' ? await getInvite(interaction.guild, interaction.channel) : null;
   const dm = await sendDm(user, buildNotice({ type, userId: user.id, reason, inviteUrl }));
 
   await sendModLog(interaction.client, buildModLog({ record: saved, dmDelivered: !!dm }));
@@ -245,4 +299,4 @@ function startExpiryScheduler(client) {
   setInterval(() => processExpired(client), 60_000);
 }
 
-module.exports = { punish, reverse, hasModRole, processExpired, startExpiryScheduler };
+module.exports = { applyPunishment, handleConfirmation, sendModLog, punish, reverse, hasModRole, processExpired, startExpiryScheduler };
