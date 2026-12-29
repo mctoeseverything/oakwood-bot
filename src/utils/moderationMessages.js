@@ -78,7 +78,7 @@ function buildNotice({ type, userId, reason, durationMs = null, expiresAt = null
   }
   details.push(`Reason: \`${reason.replace(/`/g, "'")}\``);
 
-  const gap = s => s.setDivider(false).setSpacing(SeparatorSpacingSize.Large);
+  const gap = s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large);
   const line = s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large);
 
   const container = new ContainerBuilder()
