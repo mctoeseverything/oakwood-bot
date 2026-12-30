@@ -6,6 +6,8 @@ const DAY = 24 * HOUR;
 module.exports = {
   MOD_ROLE_IDS: ['1587253716606787755', '1512630272015994930'],
   MOD_LOG_CHANNEL_ID: '1512477979199016960',
+  MESSAGE_LOG_CHANNEL_ID: '1512602175375806685', // edited and deleted messages
+  MESSAGE_LOG_IGNORED_CHANNEL_IDS: [], // channels or categories that are never logged
   SERVER_INVITE_URL: 'https://discord.gg/7NgHSzXMDq', // Rejoin Server button
   APPEAL_URL: 'https://appeal.gg/7NgHSzXMDq',
   EMOJI: '<:ambershield:1511380341514834000>',

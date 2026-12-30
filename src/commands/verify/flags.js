@@ -45,7 +45,10 @@ async function buildHistory(discordId, record, page) {
     `### 🚩 Moderation History`,
     `> **Discord:** <@${discordId}>`,
     `> **Member ID:** ${record ? `\`${record.member_id}\`` : 'Not verified'}`,
-    record?.roblox_name ? `> **Roblox:** @${record.roblox_name}` : null,
+    record?.roblox_name ? `> **Roblox:** @${record.roblox_name} (\`${record.roblox_id}\`)` : null,
+    record ? `> **Status:** ${record.verified && record.roblox_id ? 'Verified' : 'Unverified'}` : null,
+    // Discord IDs contain the time the account was made
+    `> **Account created:** <t:${Number(((BigInt(discordId) >> 22n) + 1420070400000n) / 1000n)}:D>`,
     `> **Entries:** ${entries.length}`,
   ].filter(Boolean).join('\n');
 
@@ -103,9 +106,12 @@ module.exports = {
     if (!canView(interaction.member)) {
       return interaction.reply({ content: '⛔ You do not have permission to do that.', flags: (1 << 6) });
     }
-    const [, , discordId, page] = interaction.customId.split(':');
-    await interaction.deferUpdate();
+    const [, action, discordId, page] = interaction.customId.split(':');
+    // "See user info" on message logs opens a new private reply
+    const fromLog = action === 'userinfo';
+    if (fromLog) await interaction.deferReply({ flags: (1 << 6) });
+    else await interaction.deferUpdate();
     const record = await getMemberByDiscordId(discordId);
-    return interaction.editReply(await buildHistory(discordId, record, Number(page)));
+    return interaction.editReply(await buildHistory(discordId, record, fromLog ? 0 : Number(page)));
   },
 };
