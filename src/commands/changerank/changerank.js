@@ -93,7 +93,7 @@ function resolveCurrentRole(roles, membership) {
 
 async function errorReply(interaction, message) {
   const container = new ContainerBuilder()
-    .addTextDisplayComponents(t => t.setContent(`### ⚠️ Action Blocked\n${message}`));
+    .addTextDisplayComponents(t => t.setContent(`### <:yallert:1587663686774956113> Action Blocked\n${message}`));
   return interaction.editReply({ components: [container], flags: (1 << 15) });
 }
 
@@ -135,7 +135,7 @@ module.exports = {
     await interaction.deferReply({ flags: (1 << 6) });
 
     if (!hasRankManagerRole(interaction.member)) {
-      return errorReply(interaction, '⛔ You do not have permission to use rank management commands.');
+      return errorReply(interaction, '<:unallowed:1587663906669723789> You do not have permission to use rank management commands.');
     }
 
     const username     = interaction.options.getString('roblox_username').trim();

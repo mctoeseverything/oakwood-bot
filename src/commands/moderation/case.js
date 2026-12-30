@@ -28,8 +28,8 @@ function buildCase(c) {
   if (c.revoked) lines.push('> **Reversed:** Yes');
 
   const extra = [
-    ...(c.notes ?? []).slice(-8).map(n => `📝 <@${n.author_id}> ${stamp(n.at)}\n> ${n.text.replace(/\n/g, ' ')}`),
-    ...(c.edits ?? []).slice(-5).map(e => `✏️ <@${e.editor_id}> changed the reason from "${e.old_reason}" ${stamp(e.at)}`),
+    ...(c.notes ?? []).slice(-8).map(n => `<:scroll:1587662963102449764> <@${n.author_id}> ${stamp(n.at)}\n> ${n.text.replace(/\n/g, ' ')}`),
+    ...(c.edits ?? []).slice(-5).map(e => `<:pencil:1587657390461947965> <@${e.editor_id}> changed the reason from "${e.old_reason}" ${stamp(e.at)}`),
   ].join('\n').slice(0, 3000);
 
   const container = new ContainerBuilder()
@@ -62,24 +62,24 @@ module.exports = {
   async execute(interaction) {
     await interaction.deferReply({ flags: (1 << 6) });
     if (!hasModRole(interaction.member)) {
-      return interaction.editReply({ content: '⛔ You do not have permission to use moderation commands.' });
+      return interaction.editReply({ content: '<:unallowed:1587663906669723789> You do not have permission to use moderation commands.' });
     }
 
     const number = interaction.options.getInteger('number', true);
     let found = await store.getCase(number);
-    if (!found) return interaction.editReply({ content: `⚠️ Case #${number} does not exist.` });
+    if (!found) return interaction.editReply({ content: `<:yallert:1587663686774956113> Case #${number} does not exist.` });
 
     if (interaction.options.getSubcommand() === 'edit') {
       const reason = interaction.options.getString('reason');
       const note = interaction.options.getString('note');
-      if (!reason && !note) return interaction.editReply({ content: '⚠️ Give a new reason, a note, or both.' });
+      if (!reason && !note) return interaction.editReply({ content: '<:yallert:1587663686774956113> Give a new reason, a note, or both.' });
       if (reason && found.type.startsWith('un')) {
-        return interaction.editReply({ content: '⚠️ Reversal reasons cannot be changed. You can add a note.' });
+        return interaction.editReply({ content: '<:yallert:1587663686774956113> Reversal reasons cannot be changed. You can add a note.' });
       }
 
       found = await store.editCase(number, { editorId: interaction.user.id, reason, note });
       await sendModLog(interaction.client, {
-        content: `✏️ Case #${number} edited by <@${interaction.user.id}>.${reason ? ` Reason: **${reason}**.` : ''}${note ? ' Note added.' : ''}`,
+        content: `<:pencil:1587657390461947965> Case #${number} edited by <@${interaction.user.id}>.${reason ? ` Reason: **${reason}**.` : ''}${note ? ' Note added.' : ''}`,
         allowedMentions: { parse: [] },
       });
     }

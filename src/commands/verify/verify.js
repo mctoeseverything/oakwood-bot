@@ -61,7 +61,7 @@ module.exports = {
         new ButtonBuilder()
           .setCustomId('verify:noop')
           .setLabel('Never share this link with someone else!')
-          .setEmoji('⚠️')
+          .setEmoji('<:yallert:1587663686774956113>')
           .setStyle(ButtonStyle.Danger)
           .setDisabled(true),
       );
@@ -116,7 +116,7 @@ async function handlePanel(interaction) {
   });
 
   await interaction.reply({
-    content: '✅ Verification panel posted.',
+    content: '<:success:1587663343479689398> Verification panel posted.',
     flags: (1 << 6),
   });
 }
@@ -130,7 +130,7 @@ async function handleWhois(interaction) {
   const robloxUsername = interaction.options.getString('roblox_username');
 
   if (!user && !memberId && !robloxUsername) {
-    return interaction.editReply({ content: '⚠️ Please provide a Discord user, Member ID, or Roblox username.' });
+    return interaction.editReply({ content: '<:yallert:1587663686774956113> Please provide a Discord user, Member ID, or Roblox username.' });
   }
 
   let record;
@@ -148,21 +148,21 @@ async function handleWhois(interaction) {
       );
       const robloxUser = res.data.data?.[0];
       if (!robloxUser) {
-        return interaction.editReply({ content: `⚠️ No Roblox user found with the username **${robloxUsername}**.` });
+        return interaction.editReply({ content: `<:yallert:1587663686774956113> No Roblox user found with the username **${robloxUsername}**.` });
       }
       record = await getMemberByRobloxId(String(robloxUser.id));
       // If not in DB, build a minimal record so we can still show Roblox info
       if (!record) {
-        return interaction.editReply({ content: `⚠️ No verified member found linked to Roblox user **@${robloxUser.name}**.` });
+        return interaction.editReply({ content: `<:yallert:1587663686774956113> No verified member found linked to Roblox user **@${robloxUser.name}**.` });
       }
     } catch (err) {
       console.error('[Whois] Roblox username lookup error:', err.message);
-      return interaction.editReply({ content: '⚠️ Failed to look up that Roblox username. Please try again.' });
+      return interaction.editReply({ content: '<:yallert:1587663686774956113> Failed to look up that Roblox username. Please try again.' });
     }
   }
 
   if (!record) {
-    return interaction.editReply({ content: '⚠️ No verified member found.' });
+    return interaction.editReply({ content: '<:yallert:1587663686774956113> No verified member found.' });
   }
 
   // Fetch Discord member info
@@ -214,7 +214,7 @@ async function handleWhois(interaction) {
     `• Joined Discord: ${joinedDiscord}`,
     `• Joined Server: ${joinedServer}`,
     `• Verification Status: ${verifiedStatus}`,
-    flagCount > 0 ? `• ⚠️ Moderation Flags: ${flagCount}` : null,
+    flagCount > 0 ? `• <:yallert:1587663686774956113> Moderation Flags: ${flagCount}` : null,
     `• Verified Date: ${verifiedDate}`,
     `• Assigned Member ID: ${record.member_id}`,
   ].filter(Boolean).join('\n');

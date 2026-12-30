@@ -8,7 +8,7 @@ async function checkBanEvasion({ discordId, robloxId, robloxName }) {
   if (!bans.length) return null;
 
   return [
-    '🚨 **Possible ban evasion**',
+    '<:alert:1587661981601501324> **Possible ban evasion**',
     `<@${discordId}> (\`${discordId}\`) just verified as **@${robloxName}** (\`${robloxId}\`), which is linked to a banned account:`,
     ...bans.map(b => `* <@${b.discord_id}> (\`${b.discord_id}\`): Case #${b.case_id}, \`${b.reason}\``),
     'No action has been taken. Please review.',

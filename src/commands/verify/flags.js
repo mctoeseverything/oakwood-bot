@@ -42,7 +42,7 @@ async function buildHistory(discordId, record, page) {
   const body = entries.slice(current * PER_PAGE, (current + 1) * PER_PAGE).join('\n\n') || '*Nothing on record.*';
 
   const header = [
-    `### 🚩 Moderation History`,
+    `### <:flag:1587661167600472154> Moderation History`,
     `> **Discord:** <@${discordId}>`,
     `> **Member ID:** ${record ? `\`${record.member_id}\`` : 'Not verified'}`,
     record?.roblox_name ? `> **Roblox:** @${record.roblox_name} (\`${record.roblox_id}\`)` : null,
@@ -85,26 +85,26 @@ module.exports = {
   async execute(interaction) {
     await interaction.deferReply({ flags: (1 << 6) });
     if (!canView(interaction.member)) {
-      return interaction.editReply({ content: '⛔ You do not have permission to use this command.' });
+      return interaction.editReply({ content: '<:unallowed:1587663906669723789> You do not have permission to use this command.' });
     }
 
     const user     = interaction.options.getUser('user');
     const memberId = interaction.options.getString('memberid');
     if (!user && !memberId) {
-      return interaction.editReply({ content: '⚠️ Please provide a user or Member ID.' });
+      return interaction.editReply({ content: '<:yallert:1587663686774956113> Please provide a user or Member ID.' });
     }
 
     const record = memberId
       ? await getMemberById(memberId.toUpperCase())
       : await getMemberByDiscordId(user.id);
-    if (memberId && !record) return interaction.editReply({ content: '⚠️ No member found.' });
+    if (memberId && !record) return interaction.editReply({ content: '<:yallert:1587663686774956113> No member found.' });
 
     return interaction.editReply(await buildHistory(record?.discord_id ?? user.id, record, 0));
   },
 
   async handleButton(interaction) {
     if (!canView(interaction.member)) {
-      return interaction.reply({ content: '⛔ You do not have permission to do that.', flags: (1 << 6) });
+      return interaction.reply({ content: '<:unallowed:1587663906669723789> You do not have permission to do that.', flags: (1 << 6) });
     }
     const [, action, discordId, page] = interaction.customId.split(':');
     // "See user info" on message logs opens a new private reply

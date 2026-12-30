@@ -54,7 +54,7 @@ module.exports = {
       await addToBlacklist(type, accountId, interaction.user.id);
       await logBlacklistAdd({ type, accountId, by: interaction.user.id });
       return interaction.reply({
-        content: `✅ Blacklisted **${type} ID** \`${accountId}\`. They will not be able to verify.`,
+        content: `<:success:1587663343479689398> Blacklisted **${type} ID** \`${accountId}\`. They will not be able to verify.`,
         flags: (1 << 6),
       });
     }
@@ -63,7 +63,7 @@ module.exports = {
       await removeFromBlacklist(type, accountId);
       await logBlacklistRemove({ type, accountId, by: interaction.user.id });
       return interaction.reply({
-        content: `✅ Removed **${type} ID** \`${accountId}\` from the blacklist.`,
+        content: `<:success:1587663343479689398> Removed **${type} ID** \`${accountId}\` from the blacklist.`,
         flags: (1 << 6),
       });
     }

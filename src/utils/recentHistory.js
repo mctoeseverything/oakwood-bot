@@ -39,7 +39,7 @@ function buildHistoryNotice({ id, user, type, similar }) {
 
   const container = new ContainerBuilder()
     .addTextDisplayComponents(t => t.setContent(
-      `🔔 **Notice:** ${user.username} \`(${user.id})\` has been moderated for the same or similar reason recently. Adjust your punishment as needed. You should also view their full punishment history.`))
+      `<:bell:1587661665225408765> **Notice:** ${user.username} \`(${user.id})\` has been moderated for the same or similar reason recently. Adjust your punishment as needed. You should also view their full punishment history.`))
     .addSeparatorComponents(s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large))
     .addTextDisplayComponents(t => t.setContent(lines.join('\n')));
 

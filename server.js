@@ -158,7 +158,7 @@ app.get('/callback', async (req, res) => {
 
     // Check Discord blacklist
     if (await isBlacklisted('discord', discordId)) {
-      await sendVerifyLog({ emoji: '⛔', title: 'Verification Blocked (Blacklisted)', lines: [`**Type:** Discord ID`, `**Account ID:** \`${discordId}\``] });
+      await sendVerifyLog({ emoji: '<:unallowed:1587663906669723789>', title: 'Verification Blocked (Blacklisted)', lines: [`**Type:** Discord ID`, `**Account ID:** \`${discordId}\``] });
       return res.send('<h2>❌ Something went wrong during verification. Please try again.</h2>');
     }
 
@@ -225,7 +225,7 @@ app.get('/roblox-callback', async (req, res) => {
 
     // Check Roblox blacklist
     if (await isBlacklisted('roblox', robloxId)) {
-      await sendVerifyLog({ emoji: '⛔', title: 'Verification Blocked (Blacklisted)', lines: [`**Type:** Roblox ID`, `**Account ID:** \`${robloxId}\``] });
+      await sendVerifyLog({ emoji: '<:unallowed:1587663906669723789>', title: 'Verification Blocked (Blacklisted)', lines: [`**Type:** Roblox ID`, `**Account ID:** \`${robloxId}\``] });
       return res.send('<h2>❌ Something went wrong during verification. Please try again.</h2>');
     }
 
@@ -347,7 +347,7 @@ app.get('/roblox-callback', async (req, res) => {
       const flagCount = await getFlagCount(member.member_id);
       if (!isNew && flagCount > 0) {
         await sendVerifyLog({
-          emoji: '⚠️',
+          emoji: '<:yallert:1587663686774956113>',
           title: 'Flagged Member Re-Verified',
           lines: [
             `**Member ID:** \`${member.member_id}\``,
@@ -362,7 +362,7 @@ app.get('/roblox-callback', async (req, res) => {
     }
 
     await sendVerifyLog({
-      emoji: '✅',
+      emoji: '<:success:1587663343479689398>',
       title: isNew ? 'User Verified' : 'User Re-Verified',
       lines: [
         `**Member ID:** \`${member.member_id}\``,

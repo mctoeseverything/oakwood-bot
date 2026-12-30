@@ -19,7 +19,7 @@ async function sendLog(fields) {
 
     const now = Math.floor(Date.now() / 1000);
 
-    const header = `### ${fields.emoji ?? 'ℹ️'} ${fields.title}`;
+    const header = `### ${fields.emoji ?? '<:info:1587664082444746903>'} ${fields.title}`;
     const meta   = `> <t:${now}:F>`;
     const body   = fields.lines.map(l => `> ${l}`).join('\n');
 
@@ -44,7 +44,7 @@ async function sendLog(fields) {
 
 function logVerified({ discordId, discordName, robloxId, robloxName, memberId }) {
   return sendLog({
-    emoji: '✅',
+    emoji: '<:success:1587663343479689398>',
     title: 'User Verified',
     lines: [
       `**Member ID:** \`${memberId}\``,
@@ -119,7 +119,7 @@ function logSyncRoles({ discordId, robloxName, memberId, addedRoles, removedRole
 
 function logBlacklistAdd({ type, accountId, by }) {
   return sendLog({
-    emoji: '🚫',
+    emoji: '<:unallowed:1587663906669723789>',
     title: 'Blacklist Added',
     lines: [
       `**Type:** ${type === 'discord' ? 'Discord' : 'Roblox'} ID`,
@@ -143,7 +143,7 @@ function logBlacklistRemove({ type, accountId, by }) {
 
 function logBlacklistBlocked({ type, accountId }) {
   return sendLog({
-    emoji: '⛔',
+    emoji: '<:unallowed:1587663906669723789>',
     title: 'Verification Blocked (Blacklisted)',
     lines: [
       `**Type:** ${type === 'discord' ? 'Discord' : 'Roblox'} ID`,

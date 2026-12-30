@@ -13,7 +13,7 @@ module.exports = {
   async execute(interaction) {
     await interaction.deferReply({ flags: (1 << 6) });
     if (!hasModRole(interaction.member)) {
-      return interaction.editReply({ content: '⛔ You do not have permission to use moderation commands.' });
+      return interaction.editReply({ content: '<:unallowed:1587663906669723789> You do not have permission to use moderation commands.' });
     }
 
     const amount = interaction.options.getInteger('amount', true);
@@ -31,14 +31,14 @@ module.exports = {
 
       if (deleted) {
         await sendModLog(interaction.client, {
-          content: `🧹 <@${interaction.user.id}> deleted ${deleted} message(s)${user ? ` from <@${user.id}>` : ''} in <#${channel.id}>.`,
+          content: `<:broom:1587663201598963873> <@${interaction.user.id}> deleted ${deleted} message(s)${user ? ` from <@${user.id}>` : ''} in <#${channel.id}>.`,
           allowedMentions: { parse: [] },
         });
       }
-      return interaction.editReply({ content: `🧹 Deleted ${deleted} message(s). Pinned messages and those older than 14 days are kept.` });
+      return interaction.editReply({ content: `<:broom:1587663201598963873> Deleted ${deleted} message(s). Pinned messages and those older than 14 days are kept.` });
     } catch (err) {
       console.error('[Purge] Failed:', err.message);
-      return interaction.editReply({ content: '❌ Could not delete. Check that Atlas has View Channel, Read Message History and Manage Messages here.' });
+      return interaction.editReply({ content: '<:error:1587663474358624297> Could not delete. Check that Atlas has View Channel, Read Message History and Manage Messages here.' });
     }
   },
 };

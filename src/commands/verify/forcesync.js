@@ -25,7 +25,7 @@ module.exports = {
     // Check admin role
     const hasAdminRole = Array.isArray(ADMIN_ROLE_IDS) && ADMIN_ROLE_IDS.length > 0 && interaction.member.roles.cache.some(r => ADMIN_ROLE_IDS.includes(r.id));
     if (!hasAdminRole) {
-      return interaction.editReply({ content: '⛔ You do not have permission to use this command.' });
+      return interaction.editReply({ content: '<:unallowed:1587663906669723789> You do not have permission to use this command.' });
     }
 
     const target = interaction.options.getUser('user');
@@ -33,7 +33,7 @@ module.exports = {
 
     if (!record || !record.verified || !record.roblox_id) {
       return interaction.editReply({
-        content: `⚠️ <@${target.id}> is not verified or has no linked Roblox account.`,
+        content: `<:yallert:1587663686774956113> <@${target.id}> is not verified or has no linked Roblox account.`,
       });
     }
 
@@ -76,7 +76,7 @@ module.exports = {
 
     } catch (err) {
       console.error('[ForceSync] Error:', err.message);
-      return interaction.editReply({ content: '❌ Something went wrong while syncing.' });
+      return interaction.editReply({ content: '<:error:1587663474358624297> Something went wrong while syncing.' });
     }
   },
 };

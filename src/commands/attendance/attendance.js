@@ -66,8 +66,8 @@ module.exports = {
       const page       = parseInt(parts[3], 10);
       const attSession = attendanceSessions.get(sessionId);
 
-      if (!attSession) return interaction.reply({ content: '⚠️ Session no longer exists.', flags: (1 << 6) });
-      if (attSession.hostId !== interaction.user.id) return interaction.reply({ content: '⚠️ Only the host can mark attendance.', flags: (1 << 6) });
+      if (!attSession) return interaction.reply({ content: '<:yallert:1587663686774956113> Session no longer exists.', flags: (1 << 6) });
+      if (attSession.hostId !== interaction.user.id) return interaction.reply({ content: '<:yallert:1587663686774956113> Only the host can mark attendance.', flags: (1 << 6) });
 
       return interaction.reply(buildAttendanceFormMessage(attSession, page));
     }
@@ -80,10 +80,10 @@ module.exports = {
       const sessionId  = parts[2];
       const attSession = attendanceSessions.get(sessionId);
 
-      if (!attSession) return interaction.reply({ content: '⚠️ Session no longer exists.', flags: (1 << 6) });
-      if (attSession.finalized) return interaction.reply({ content: '⚠️ Already finalized.', flags: (1 << 6) });
-      if (attSession.hostId !== interaction.user.id) return interaction.reply({ content: '⚠️ Only the host can finalize.', flags: (1 << 6) });
-      if (!isComplete(attSession)) return interaction.reply({ content: '⚠️ Not everyone has been marked yet.', flags: (1 << 6) });
+      if (!attSession) return interaction.reply({ content: '<:yallert:1587663686774956113> Session no longer exists.', flags: (1 << 6) });
+      if (attSession.finalized) return interaction.reply({ content: '<:yallert:1587663686774956113> Already finalized.', flags: (1 << 6) });
+      if (attSession.hostId !== interaction.user.id) return interaction.reply({ content: '<:yallert:1587663686774956113> Only the host can finalize.', flags: (1 << 6) });
+      if (!isComplete(attSession)) return interaction.reply({ content: '<:yallert:1587663686774956113> Not everyone has been marked yet.', flags: (1 << 6) });
 
       attSession.finalized = true;
       await interaction.update(buildAttendanceMarkingMessage(attSession));
@@ -103,8 +103,8 @@ async handleSelect(interaction, client) {
   if (action !== 'set_status') return;
 
   const attSession = attendanceSessions.get(sessionId);
-  if (!attSession) return interaction.reply({ content: '⚠️ Session no longer exists.', flags: (1 << 6) });
-  if (attSession.hostId !== interaction.user.id) return interaction.reply({ content: '⚠️ Only the host can mark attendance.', flags: (1 << 6) });
+  if (!attSession) return interaction.reply({ content: '<:yallert:1587663686774956113> Session no longer exists.', flags: (1 << 6) });
+  if (attSession.hostId !== interaction.user.id) return interaction.reply({ content: '<:yallert:1587663686774956113> Only the host can mark attendance.', flags: (1 << 6) });
 
   setAttendeeStatus(attSession, userId, status);
 
@@ -123,9 +123,9 @@ async function handleRecord(interaction, client) {
   const sessionId    = interaction.options.getString('session_id');
   const claimSession = sessions.get(sessionId);
 
-  if (!claimSession) return interaction.reply({ content: `⚠️ No claim session found with ID \`${sessionId}\`.`, flags: (1 << 6) });
-  if (claimSession.hostId !== interaction.user.id) return interaction.reply({ content: '⚠️ Only the host can record attendance.', flags: (1 << 6) });
-  if (attendanceSessions.has(sessionId)) return interaction.reply({ content: `⚠️ Attendance panel for \`${sessionId}\` is already open.`, flags: (1 << 6) });
+  if (!claimSession) return interaction.reply({ content: `<:yallert:1587663686774956113> No claim session found with ID \`${sessionId}\`.`, flags: (1 << 6) });
+  if (claimSession.hostId !== interaction.user.id) return interaction.reply({ content: '<:yallert:1587663686774956113> Only the host can record attendance.', flags: (1 << 6) });
+  if (attendanceSessions.has(sessionId)) return interaction.reply({ content: `<:yallert:1587663686774956113> Attendance panel for \`${sessionId}\` is already open.`, flags: (1 << 6) });
 
   const attSession = buildAttendanceSession(claimSession);
 

@@ -60,7 +60,7 @@ module.exports = {
   async execute(interaction, client) {
     if (!hasAnnouncerRole(interaction.member)) {
       return interaction.reply({
-        content: '⛔ You do not have permission to post announcements.',
+        content: '<:unallowed:1587663906669723789> You do not have permission to post announcements.',
         flags: (1 << 6),
       });
     }
@@ -73,7 +73,7 @@ module.exports = {
     const delayMs = parseDuration(closeInStr);
     if (!delayMs) {
       return interaction.reply({
-        content: `⚠️ Couldn't understand \`${closeInStr}\` as a duration. Use formats like \`30m\`, \`1h\`, or \`1h30m\`.`,
+        content: `<:yallert:1587663686774956113> Couldn't understand \`${closeInStr}\` as a duration. Use formats like \`30m\`, \`1h\`, or \`1h30m\`.`,
         flags: (1 << 6),
       });
     }
@@ -112,7 +112,7 @@ module.exports = {
     });
 
     await interaction.reply({
-      content: '✅ Announcement posted.',
+      content: '<:success:1587663343479689398> Announcement posted.',
       flags: (1 << 6),
     });
 

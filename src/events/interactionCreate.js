@@ -25,7 +25,7 @@ module.exports = {
         await command.execute(interaction, client);
       } catch (err) {
         console.error(`[Error] /${interaction.commandName}:`, err);
-        const msg = { content: '❌ Something went wrong running that command.', ephemeral: true };
+        const msg = { content: '<:error:1587663474358624297> Something went wrong running that command.', ephemeral: true };
         if (interaction.replied || interaction.deferred) {
           await interaction.followUp(msg);
         } else {

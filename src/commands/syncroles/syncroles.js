@@ -18,7 +18,7 @@ module.exports = {
     const record = await getMemberByDiscordId(interaction.user.id);
     if (!record || !record.roblox_id) {
       return interaction.editReply({
-        content: '⚠️ You need to verify your Roblox account first before syncing roles.',
+        content: '<:yallert:1587663686774956113> You need to verify your Roblox account first before syncing roles.',
       });
     }
 
@@ -82,7 +82,7 @@ module.exports = {
     } catch (err) {
       console.error('[SyncRoles] Error:', err.response?.data ?? err.message);
       return interaction.editReply({
-        content: '❌ Something went wrong while syncing your roles. Please try again.',
+        content: '<:error:1587663474358624297> Something went wrong while syncing your roles. Please try again.',
       });
     }
   },

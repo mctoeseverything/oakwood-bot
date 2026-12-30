@@ -200,7 +200,7 @@ function buildAddGroupNotification(session, groupLetter) {
   const container = new ContainerBuilder()
     .addTextDisplayComponents(t =>
       t.setContent(
-        `### ❗ Additional Roles Available\n${pingLine}\n\nThis session is available for an additional group to be claimed!\n\n**ONLY CLAIM A ROLE IF:** You meet all requirements for said position and are certain you will be available for the remainder of the session.`,
+        `### <:exclemation:1587664251583991930> Additional Roles Available\n${pingLine}\n\nThis session is available for an additional group to be claimed!\n\n**ONLY CLAIM A ROLE IF:** You meet all requirements for said position and are certain you will be available for the remainder of the session.`,
       ),
     )
     .addSeparatorComponents(s =>
@@ -252,7 +252,7 @@ function buildSessionLog(session, event, ...extra) {
   } else if (event === 'unclaimed') {
     text = `↩️ <@${extra[0]}> was unclaimed from **${getLabel(extra[1])}** in session \`${session.id}\`.`;
   } else {
-    text = `ℹ️ Session \`${session.id}\` event: ${event}.`;
+    text = `<:info:1587664082444746903> Session \`${session.id}\` event: ${event}.`;
   }
 
   const container = new ContainerBuilder()

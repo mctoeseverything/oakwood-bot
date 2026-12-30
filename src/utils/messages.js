@@ -20,8 +20,8 @@ const BRAND = {
     host:     '👤',
     cohost:   '👥',
     time:     '🕐',
-    check:    '✅',
-    warn:     '⚠️',
+    check:    '<:success:1587663343479689398>',
+    warn:     '<:yallert:1587663686774956113>',
     pin:      '📌',
     staff:    '🎯',
     divider:  '▬',
@@ -80,7 +80,7 @@ function buildShiftAnnouncement(opts) {
     new ButtonBuilder()
       .setCustomId(`shift:info:${hostId}`)
       .setLabel('Session Info')
-      .setEmoji('ℹ️')
+      .setEmoji('<:info:1587664082444746903>')
       .setStyle(ButtonStyle.Secondary),
   );
 

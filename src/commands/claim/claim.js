@@ -164,7 +164,7 @@ module.exports = {
 
     if (!session) {
       return interaction.reply({
-        content: '⚠️ This claiming session no longer exists.',
+        content: '<:yallert:1587663686774956113> This claiming session no longer exists.',
         ephemeral: true,
       });
     }
@@ -182,7 +182,7 @@ module.exports = {
       const member = interaction.member;
       if (!member.roles.cache.has(requiredRoleId)) {
         return interaction.reply({
-          content: `⚠️ You don't have the required role to claim **${getLabel(slotKey)}**.`,
+          content: `<:yallert:1587663686774956113> You don't have the required role to claim **${getLabel(slotKey)}**.`,
           ephemeral: true,
         });
       }
@@ -194,18 +194,18 @@ module.exports = {
     if (!result.ok) {
       if (result.reason === 'already_claimed') {
         return interaction.reply({
-          content: `⚠️ You've already claimed **${getLabel(result.existing)}** in this session. Ask the host to unclaim you first.`,
+          content: `<:yallert:1587663686774956113> You've already claimed **${getLabel(result.existing)}** in this session. Ask the host to unclaim you first.`,
           ephemeral: true,
         });
       }
       if (result.reason === 'slot_full') {
         return interaction.reply({
-          content: `⚠️ **${getLabel(slotKey)}** is already full.`,
+          content: `<:yallert:1587663686774956113> **${getLabel(slotKey)}** is already full.`,
           ephemeral: true,
         });
       }
       return interaction.reply({
-        content: '⚠️ Something went wrong claiming that role.',
+        content: '<:yallert:1587663686774956113> Something went wrong claiming that role.',
         ephemeral: true,
       });
     }
@@ -215,7 +215,7 @@ module.exports = {
 
     // ── Confirm to user ───────────────────────────────────────
     await interaction.reply({
-      content: `✅ You've claimed **${getLabel(slotKey)}** for session \`${sessionId}\`!`,
+      content: `<:success:1587663343479689398> You've claimed **${getLabel(slotKey)}** for session \`${sessionId}\`!`,
       ephemeral: true,
     });
 
@@ -239,7 +239,7 @@ async function handleSend(interaction, client) {
     delayMs = parseDuration(closeInStr);
     if (!delayMs) {
       return interaction.reply({
-        content: `⚠️ Couldn't understand \`${closeInStr}\` as a duration. Use formats like \`30m\`, \`1h\`, or \`1h30m\`.`,
+        content: `<:yallert:1587663686774956113> Couldn't understand \`${closeInStr}\` as a duration. Use formats like \`30m\`, \`1h\`, or \`1h30m\`.`,
         ephemeral: true,
       });
     }
@@ -288,21 +288,21 @@ async function handleClose(interaction, client) {
 
   if (!session) {
     return interaction.reply({
-      content: `⚠️ No session found with ID \`${sessionId}\`.`,
+      content: `<:yallert:1587663686774956113> No session found with ID \`${sessionId}\`.`,
       ephemeral: true,
     });
   }
 
   if (session.hostId !== interaction.user.id) {
     return interaction.reply({
-      content: '⚠️ Only the host of this session can close it.',
+      content: '<:yallert:1587663686774956113> Only the host of this session can close it.',
       ephemeral: true,
     });
   }
 
   if (!session.open) {
     return interaction.reply({
-      content: `⚠️ Session \`${sessionId}\` is already closed.`,
+      content: `<:yallert:1587663686774956113> Session \`${sessionId}\` is already closed.`,
       ephemeral: true,
     });
   }
@@ -334,28 +334,28 @@ async function handleAddGroup(interaction, client) {
 
   if (!session) {
     return interaction.reply({
-      content: `⚠️ No session found with ID \`${sessionId}\`.`,
+      content: `<:yallert:1587663686774956113> No session found with ID \`${sessionId}\`.`,
       ephemeral: true,
     });
   }
 
   if (session.hostId !== interaction.user.id) {
     return interaction.reply({
-      content: '⚠️ Only the host of this session can add groups.',
+      content: '<:yallert:1587663686774956113> Only the host of this session can add groups.',
       ephemeral: true,
     });
   }
 
   if (!session.open) {
     return interaction.reply({
-      content: `⚠️ Session \`${sessionId}\` is closed — you can't add groups to a closed session.`,
+      content: `<:yallert:1587663686774956113> Session \`${sessionId}\` is closed — you can't add groups to a closed session.`,
       ephemeral: true,
     });
   }
 
   if (session.groups.includes(groupLetter)) {
     return interaction.reply({
-      content: `⚠️ Group ${groupLetter} already exists in session \`${sessionId}\`.`,
+      content: `<:yallert:1587663686774956113> Group ${groupLetter} already exists in session \`${sessionId}\`.`,
       ephemeral: true,
     });
   }
@@ -374,7 +374,7 @@ async function handleAddGroup(interaction, client) {
   }
 
   await interaction.reply({
-    content: `✅ Group ${groupLetter} added to session \`${sessionId}\`.`,
+    content: `<:success:1587663343479689398> Group ${groupLetter} added to session \`${sessionId}\`.`,
     ephemeral: true,
   });
 
@@ -390,14 +390,14 @@ async function handleUnclaim(interaction, client) {
 
   if (!session) {
     return interaction.reply({
-      content: `⚠️ No session found with ID \`${sessionId}\`.`,
+      content: `<:yallert:1587663686774956113> No session found with ID \`${sessionId}\`.`,
       ephemeral: true,
     });
   }
 
   if (session.hostId !== interaction.user.id) {
     return interaction.reply({
-      content: '⚠️ Only the host of this session can unclaim roles.',
+      content: '<:yallert:1587663686774956113> Only the host of this session can unclaim roles.',
       ephemeral: true,
     });
   }
@@ -406,7 +406,7 @@ async function handleUnclaim(interaction, client) {
 
   if (!result.ok) {
     return interaction.reply({
-      content: `⚠️ <@${targetUser.id}> hasn't claimed any role in session \`${sessionId}\`.`,
+      content: `<:yallert:1587663686774956113> <@${targetUser.id}> hasn't claimed any role in session \`${sessionId}\`.`,
       ephemeral: true,
     });
   }

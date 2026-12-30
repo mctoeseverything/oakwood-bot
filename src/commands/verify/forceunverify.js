@@ -27,7 +27,7 @@ module.exports = {
     // Check admin role
     const hasAdminRole = Array.isArray(ADMIN_ROLE_IDS) && ADMIN_ROLE_IDS.length > 0 && interaction.member.roles.cache.some(r => ADMIN_ROLE_IDS.includes(r.id));
     if (!hasAdminRole) {
-      return interaction.editReply({ content: '⛔ You do not have permission to use this command.' });
+      return interaction.editReply({ content: '<:unallowed:1587663906669723789> You do not have permission to use this command.' });
     }
 
     const target = interaction.options.getUser('user');
@@ -36,7 +36,7 @@ module.exports = {
 
     if (!record || !record.verified) {
       return interaction.editReply({
-        content: `⚠️ <@${target.id}> is not currently verified.`,
+        content: `<:yallert:1587663686774956113> <@${target.id}> is not currently verified.`,
       });
     }
 
@@ -62,7 +62,7 @@ module.exports = {
 
     const container = new ContainerBuilder()
       .addTextDisplayComponents(t =>
-        t.setContent('### ✅ Force Unverified'),
+        t.setContent('### <:success:1587663343479689398> Force Unverified'),
       )
       .addSeparatorComponents(s =>
         s.setDivider(true).setSpacing(SeparatorSpacingSize.Large),

@@ -29,8 +29,8 @@ function getRoleLabel(key) {
 }
 
 const STATUS_META = {
-  present: { label: 'Present', emoji: '✅' },
-  absent:  { label: 'Absent',  emoji: '❌' },
+  present: { label: 'Present', emoji: '<:success:1587663343479689398>' },
+  absent:  { label: 'Absent',  emoji: '<:error:1587663474358624297>' },
   late:    { label: 'Late',    emoji: '🕐' },
   excused: { label: 'Excused', emoji: '🟡' },
 };
@@ -46,7 +46,7 @@ function buildAttendanceMarkingMessage(attSession) {
   }).join('\n');
 
   const headerText = attSession.finalized
-    ? `### ✅ Attendance Finalized — Session \`${attSession.sessionId}\``
+    ? `### <:success:1587663343479689398> Attendance Finalized — Session \`${attSession.sessionId}\``
     : `### 📋 Attendance — Session \`${attSession.sessionId}\``;
 
   const subText = attSession.finalized
@@ -144,7 +144,8 @@ function buildAttendanceFormMessage(attSession, page) {
         .addOptions(
           Object.entries(STATUS_META).map(([key, meta]) =>
             new StringSelectMenuOptionBuilder()
-              .setLabel(`${meta.emoji} ${meta.label}`)
+              .setLabel(meta.label)
+              .setEmoji(meta.emoji)
               .setValue(key)
               .setDefault(a.status === key),
           ),
@@ -156,7 +157,7 @@ function buildAttendanceFormMessage(attSession, page) {
     new ButtonBuilder()
       .setCustomId(`attendance:close_form:${attSession.sessionId}`)
       .setLabel('Done')
-      .setEmoji('✅')
+      .setEmoji('<:success:1587663343479689398>')
       .setStyle(ButtonStyle.Success),
   );
 
@@ -179,10 +180,10 @@ function buildAttendanceLog(attSession) {
   }
 
   const sections = [
-    fmt('✅', 'Present', groups.present),
+    fmt('<:success:1587663343479689398>', 'Present', groups.present),
     fmt('🕐', 'Late',    groups.late),
     fmt('🟡', 'Excused', groups.excused),
-    fmt('❌', 'Absent',  groups.absent),
+    fmt('<:error:1587663474358624297>', 'Absent',  groups.absent),
   ].filter(Boolean);
 
   const container = new ContainerBuilder()

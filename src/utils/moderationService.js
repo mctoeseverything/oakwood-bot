@@ -109,7 +109,7 @@ const reply = (interaction, content) => interaction.editReply({ content, allowed
 async function prepare(interaction) {
   await interaction.deferReply({ flags: EPHEMERAL });
   if (!hasModRole(interaction.member)) {
-    await reply(interaction, '⛔ You do not have permission to use moderation commands.');
+    await reply(interaction, '<:unallowed:1587663906669723789> You do not have permission to use moderation commands.');
     return null;
   }
   const user = interaction.options.getUser('user', true);
@@ -123,26 +123,26 @@ async function punish(interaction, type) {
   if (!context) return;
   const { user, memberId } = context;
   const reason = interaction.options.getString('reason', true);
-  if (!config.REASONS.includes(reason)) return reply(interaction, '⚠️ Choose a reason from the list.');
+  if (!config.REASONS.includes(reason)) return reply(interaction, '<:yallert:1587663686774956113> Choose a reason from the list.');
 
   let durationMs = null;
   if (type === 'mute' || type === 'ban') {
     const input = interaction.options.getString('duration');
     if (input) {
       durationMs = parseDuration(input);
-      if (!durationMs) return reply(interaction, '⚠️ Invalid duration. Use `3m` (minutes), `6h`, `1d`, `3mo` (months) or `1y`.');
+      if (!durationMs) return reply(interaction, '<:yallert:1587663686774956113> Invalid duration. Use `3m` (minutes), `6h`, `1d`, `3mo` (months) or `1y`.');
     } else if (type === 'mute') {
-      return reply(interaction, '⚠️ A mute needs a duration.');
+      return reply(interaction, '<:yallert:1587663686774956113> A mute needs a duration.');
     }
-    if (type === 'mute' && durationMs > config.MAX_MUTE_MS) return reply(interaction, '⚠️ Mutes cannot be longer than 28 days.');
+    if (type === 'mute' && durationMs > config.MAX_MUTE_MS) return reply(interaction, '<:yallert:1587663686774956113> Mutes cannot be longer than 28 days.');
     if (type === 'ban' && durationMs > config.MAX_BAN_MS) {
-      return reply(interaction, '⚠️ Temporary bans cannot be longer than 1 year. Leave the duration blank for a permanent ban.');
+      return reply(interaction, '<:yallert:1587663686774956113> Temporary bans cannot be longer than 1 year. Leave the duration blank for a permanent ban.');
     }
   }
 
   const target = await fetchMember(interaction.guild, user.id);
   const problem = checkTarget(interaction, user, target, type);
-  if (problem) return reply(interaction, `⚠️ ${problem}`);
+  if (problem) return reply(interaction, `<:yallert:1587663686774956113> ${problem}`);
 
   const action = { user, memberId, type, reason, durationMs };
   const similar = await findSimilar(user.id, memberId, reason);
@@ -166,10 +166,10 @@ async function carryOut(interaction, target, action) {
       ...action, target, guild: interaction.guild,
       moderatorId: interaction.user.id, auditName: interaction.user.tag,
     });
-    return `✅ ${ACTION_NAMES[type]} applied to <@${user.id}> (Case #${saved.case_id}).${delivered ? '' : ' They could not be sent a DM.'}`;
+    return `<:success:1587663343479689398> ${ACTION_NAMES[type]} applied to <@${user.id}> (Case #${saved.case_id}).${delivered ? '' : ' They could not be sent a DM.'}`;
   } catch (err) {
     console.error(`[Moderation] ${type} failed:`, err);
-    return `❌ Discord refused the ${type}: ${err.message}`;
+    return `<:error:1587663474358624297> Discord refused the ${type}: ${err.message}`;
   }
 }
 
@@ -177,7 +177,7 @@ async function carryOut(interaction, target, action) {
 async function handleConfirmation(interaction) {
   const [, choice, id] = interaction.customId.split(':');
   if (!hasModRole(interaction.member)) {
-    return interaction.reply({ content: '⛔ You do not have permission to do that.', flags: EPHEMERAL });
+    return interaction.reply({ content: '<:unallowed:1587663906669723789> You do not have permission to do that.', flags: EPHEMERAL });
   }
 
   await interaction.deferUpdate();
@@ -185,13 +185,13 @@ async function handleConfirmation(interaction) {
 
   const action = pending.get(id);
   pending.delete(id); // a double click cannot punish twice
-  if (!action) return finish('⚠️ This has expired. Run the command again.');
+  if (!action) return finish('<:yallert:1587663686774956113> This has expired. Run the command again.');
   if (choice === 'cancel') return finish('Cancelled. No punishment was applied.');
 
   // Things may have changed while the notice was open
   const target = await fetchMember(interaction.guild, action.user.id);
   const problem = checkTarget(interaction, action.user, target, action.type);
-  if (problem) return finish(`⚠️ ${problem}`);
+  if (problem) return finish(`<:yallert:1587663686774956113> ${problem}`);
   return finish(await carryOut(interaction, target, action));
 }
 
@@ -201,7 +201,7 @@ async function reverse(interaction, type) {
   if (!context) return;
   const { user, memberId } = context;
   const reason = interaction.options.getString('reason', true);
-  if (user.id === interaction.user.id) return reply(interaction, '⚠️ You cannot moderate yourself.');
+  if (user.id === interaction.user.id) return reply(interaction, '<:yallert:1587663686774956113> You cannot moderate yourself.');
 
   const auditReason = `${ACTION_NAMES[type]} by ${interaction.user.tag}: ${reason}`;
 
@@ -209,16 +209,16 @@ async function reverse(interaction, type) {
     const caseId = interaction.options.getInteger('case', true);
     const warning = await store.getCase(caseId);
     if (!warning || warning.type !== 'warn' || warning.discord_id !== user.id || warning.revoked) {
-      return reply(interaction, `⚠️ Case #${caseId} is not an active warning for that user.`);
+      return reply(interaction, `<:yallert:1587663686774956113> Case #${caseId} is not an active warning for that user.`);
     }
     await store.revokeCase(caseId);
   }
 
   if (type === 'unmute') {
     const target = await fetchMember(interaction.guild, user.id);
-    if (!target) return reply(interaction, '⚠️ That user is not in the server.');
-    if (!target.isCommunicationDisabled()) return reply(interaction, '⚠️ That user is not muted.');
-    if (!target.moderatable) return reply(interaction, '⚠️ Atlas cannot unmute them. Check its permissions and role position.');
+    if (!target) return reply(interaction, '<:yallert:1587663686774956113> That user is not in the server.');
+    if (!target.isCommunicationDisabled()) return reply(interaction, '<:yallert:1587663686774956113> That user is not muted.');
+    if (!target.moderatable) return reply(interaction, '<:yallert:1587663686774956113> Atlas cannot unmute them. Check its permissions and role position.');
     await target.timeout(null, auditReason);
     await store.endActive(user.id, 'mute');
     await store.revokeLatest(user.id, 'mute');
@@ -230,7 +230,7 @@ async function reverse(interaction, type) {
       await interaction.guild.bans.remove(user.id, auditReason);
     } catch (err) {
       ownUnbans.delete(user.id);
-      if (err.code === UNKNOWN_BAN) return reply(interaction, '⚠️ That user is not banned.');
+      if (err.code === UNKNOWN_BAN) return reply(interaction, '<:yallert:1587663686774956113> That user is not banned.');
       throw err;
     }
     await store.endActive(user.id, 'ban');
@@ -244,7 +244,7 @@ async function reverse(interaction, type) {
 
   await sendModLog(interaction.client, buildModLog({ record: saved, dmDelivered: !!dm }));
   return reply(interaction,
-    `✅ ${ACTION_NAMES[type]}: <@${user.id}> (Case #${saved.case_id}).${dm ? '' : ' They could not be sent a DM.'}`);
+    `<:success:1587663343479689398> ${ACTION_NAMES[type]}: <@${user.id}> (Case #${saved.case_id}).${dm ? '' : ' They could not be sent a DM.'}`);
 }
 
 /** Only reaches people who share a server with Atlas or added it to their account. */

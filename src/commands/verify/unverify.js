@@ -20,7 +20,7 @@ module.exports = {
 
     if (!record) {
       return interaction.reply({
-        content: '⚠️ You are not currently verified.',
+        content: '<:yallert:1587663686774956113> You are not currently verified.',
         flags: (1 << 6),
       });
     }
@@ -39,7 +39,7 @@ module.exports = {
     const container = new ContainerBuilder()
       .addTextDisplayComponents(t =>
         t.setContent(
-          `### ⚠️ Are you sure you want to unverify?\nThis will revoke your verification status and cannot be undone until you complete verification again.`,
+          `### <:yallert:1587663686774956113> Are you sure you want to unverify?\nThis will revoke your verification status and cannot be undone until you complete verification again.`,
         ),
       )
       .addSeparatorComponents(s =>
@@ -59,7 +59,7 @@ module.exports = {
     if (action === 'cancel') {
       const container = new ContainerBuilder()
         .addTextDisplayComponents(t =>
-          t.setContent(`### ✅ Unverification Cancelled\nYour verification status has not been changed.`),
+          t.setContent(`### <:success:1587663343479689398> Unverification Cancelled\nYour verification status has not been changed.`),
         );
 
       return interaction.update({
@@ -73,7 +73,7 @@ module.exports = {
       if (!record || !record.verified) {
         return interaction.update({
           components: [],
-          content: '⚠️ You are not currently verified.',
+          content: '<:yallert:1587663686774956113> You are not currently verified.',
           flags: (1 << 6),
         });
       }
