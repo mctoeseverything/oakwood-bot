@@ -9,6 +9,7 @@ const caseSchema = new mongoose.Schema({
   case_id:      { type: Number, required: true, unique: true },
   member_id:    { type: String, default: null }, // null if never verified
   discord_id:   { type: String, required: true, index: true },
+  roblox_id:    { type: String, default: null }, // kept on bans to spot ban evasion
   type:         { type: String, required: true, enum: ['warn', 'mute', 'kick', 'ban', 'unwarn', 'unmute', 'unban'] },
   reason:       { type: String, required: true },
   moderator_id: { type: String, required: true },
@@ -93,6 +94,15 @@ async function getExpired(now = new Date()) {
   return Case.find({ active: true, expires_at: { $ne: null, $lte: now } }).lean();
 }
 
+/** Bans in effect on other accounts that share this Roblox account. */
+async function findLinkedBans(discordId, robloxId, linkedDiscordIds) {
+  await connect();
+  return Case.find({
+    type: 'ban', active: true, revoked: false, discord_id: { $ne: discordId },
+    $or: [{ roblox_id: robloxId }, { discord_id: { $in: linkedDiscordIds } }],
+  }).sort({ case_id: -1 }).limit(5).lean();
+}
+
 async function deactivate(caseId) {
   await connect();
   await Case.updateOne({ case_id: caseId }, { $set: { active: false } });
@@ -121,5 +131,5 @@ async function editCase(caseId, { editorId, reason, note }) {
 module.exports = {
   editCase,
   createCase, deleteCase, getCase, getCases, getActiveWarnings,
-  revokeCase, revokeLatest, endActive, getExpired, deactivate, countPunishments,
+  revokeCase, revokeLatest, endActive, getExpired, deactivate, findLinkedBans, countPunishments,
 };

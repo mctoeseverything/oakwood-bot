@@ -82,6 +82,12 @@ async function getMemberByRobloxId(robloxId) {
   return m ? m.toObject() : null;
 }
 
+async function getDiscordIdsByRobloxId(robloxId) {
+  await connect();
+  const members = await Member.find({ roblox_id: robloxId }).lean();
+  return members.map(m => m.discord_id);
+}
+
 async function removeMember(discordId) {
   await connect();
   // Don't delete — just clear verification data so the member ID is preserved forever
@@ -96,5 +102,6 @@ module.exports = {
   getMemberByDiscordId,
   getMemberById,
   getMemberByRobloxId,
+  getDiscordIdsByRobloxId,
   removeMember,
 };

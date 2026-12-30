@@ -4,6 +4,8 @@ const axios   = require('axios');
 const { addMember } = require('./src/utils/memberStore');
 const { isBlacklisted } = require('./src/utils/blacklistStore');
 const { addFlag, getFlagCount } = require('./src/utils/flagStore');
+const { checkBanEvasion } = require('./src/utils/banEvasion');
+const { MOD_LOG_CHANNEL_ID } = require('./src/utils/moderationConfig');
 const { signState, readState, startSession } = require('./src/utils/verifyState');
 
 const app = express();
@@ -229,6 +231,20 @@ app.get('/roblox-callback', async (req, res) => {
 
     // Save both accounts to DB
     const { member, isNew } = await addMember(discordId, discordUsername, robloxId, robloxUsername);
+
+    // Tell staff if this Roblox account is tied to a banned user. Never blocks verification.
+    try {
+      const warning = await checkBanEvasion({ discordId, robloxId, robloxName: robloxUsername });
+      if (warning) {
+        await axios.post(
+          `https://discord.com/api/v10/channels/${MOD_LOG_CHANNEL_ID}/messages`,
+          { content: warning, allowed_mentions: { parse: [] } },
+          { headers: { Authorization: `Bot ${BOT_TOKEN}` } },
+        );
+      }
+    } catch (err) {
+      console.error('[Verify] Ban evasion check failed:', err.response?.data ?? err.message);
+    }
 
     // Assign verified role, remove unverified role, set nickname to Roblox username
     if (GUILD_ID) {

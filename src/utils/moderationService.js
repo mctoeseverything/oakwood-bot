@@ -10,6 +10,7 @@ const UNKNOWN_BAN = 10026;
 const EPHEMERAL = 1 << 6;
 const PENDING_MS = 10 * 60 * 1000;
 const pending = new Map(); // punishments waiting on Continue or Cancel
+const ownUnbans = new Set(); // unbans Atlas is doing itself, which send their own DM
 
 const hasModRole = member => member.roles.cache.some(r => config.MOD_ROLE_IDS.includes(r.id));
 
@@ -63,10 +64,12 @@ async function sendModLog(client, payload) {
 /** Records, applies, notifies and logs a punishment. Throws if Discord refuses it. */
 async function applyPunishment({ guild, user, target, memberId, type, reason, durationMs = null, moderatorId, auditName }) {
   const expiresAt = durationMs ? new Date(Date.now() + durationMs) : null;
+  const robloxId = type === 'ban' ? (await getMemberByDiscordId(user.id))?.roblox_id ?? null : null;
   // Saved first so nothing goes unrecorded. Removed again if Discord refuses.
   const saved = await store.createCase({
     member_id: memberId,
     discord_id: user.id,
+    roblox_id: robloxId,
     type,
     reason,
     moderator_id: moderatorId,
@@ -75,7 +78,7 @@ async function applyPunishment({ guild, user, target, memberId, type, reason, du
     active: type === 'mute' || type === 'ban',
   });
 
-  const notice = buildNotice({ type, userId: user.id, reason, durationMs, expiresAt });
+  const notice = buildNotice({ type, userId: user.id, reason, durationMs, expiresAt, appId: guild.client.user.id });
   const auditReason = `Case #${saved.case_id} by ${auditName}: ${reason}`.slice(0, 512);
   let dm = null;
 
@@ -222,9 +225,11 @@ async function reverse(interaction, type) {
   }
 
   if (type === 'unban') {
+    ownUnbans.add(user.id);
     try {
       await interaction.guild.bans.remove(user.id, auditReason);
     } catch (err) {
+      ownUnbans.delete(user.id);
       if (err.code === UNKNOWN_BAN) return reply(interaction, '⚠️ That user is not banned.');
       throw err;
     }
@@ -240,6 +245,12 @@ async function reverse(interaction, type) {
   await sendModLog(interaction.client, buildModLog({ record: saved, dmDelivered: !!dm }));
   return reply(interaction,
     `✅ ${ACTION_NAMES[type]}: <@${user.id}> (Case #${saved.case_id}).${dm ? '' : ' They could not be sent a DM.'}`);
+}
+
+/** Only reaches people who share a server with Atlas or added it to their account. */
+async function notifyUnban(client, userId, reason) {
+  const user = await client.users.fetch(userId).catch(() => null);
+  return !!user && !!(await sendDm(user, buildNotice({ type: 'unban', userId, reason })));
 }
 
 // ── Expiry scheduler ─────────────────────────────────────────
@@ -259,12 +270,15 @@ async function processExpired(client) {
         // Discord lifts timeouts itself; only bans need removing
         if (item.type === 'ban') {
           try {
+            ownUnbans.add(item.discord_id);
             await guild.bans.remove(item.discord_id, `Case #${item.case_id} expired`);
+            const dmDelivered = await notifyUnban(client, item.discord_id, 'Ban expired');
             await sendModLog(client, buildModLog({
               record: { ...item, case_id: null, type: 'unban', reason: `Case #${item.case_id} expired` },
-              automatic: true,
+              dmDelivered, automatic: true,
             }));
           } catch (err) {
+            ownUnbans.delete(item.discord_id);
             if (err.code !== UNKNOWN_BAN) throw err;
           }
         }
@@ -285,4 +299,4 @@ function startExpiryScheduler(client) {
   setInterval(() => processExpired(client), 60_000);
 }
 
-module.exports = { applyPunishment, handleConfirmation, sendModLog, punish, reverse, hasModRole, processExpired, startExpiryScheduler };
+module.exports = { applyPunishment, handleConfirmation, sendModLog, punish, reverse, hasModRole, processExpired, startExpiryScheduler, notifyUnban, ownUnbans };

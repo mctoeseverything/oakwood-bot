@@ -86,7 +86,7 @@ function buildReversalNotice({ type, userId, reason }) {
 }
 
 /** The DM sent to the punished user. */
-function buildNotice({ type, userId, reason, durationMs = null, expiresAt = null }) {
+function buildNotice({ type, userId, reason, durationMs = null, expiresAt = null, appId = null }) {
   if (type.startsWith('un')) return buildReversalNotice({ type, userId, reason });
 
   const details = [`Action: \`${ACTION_NAMES[type]}\``];
@@ -118,7 +118,13 @@ function buildNotice({ type, userId, reason, durationMs = null, expiresAt = null
   } else if (type === 'kick') {
     button = rejoinButton();
   }
-  if (button) container.addActionRowComponents(new ActionRowBuilder().addComponents(button));
+  const buttons = button ? [button] : [];
+  // Adding Atlas to their own account lets it DM them after they leave the server
+  if (type === 'ban' && appId) {
+    buttons.push(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Allow updates on your ban from Atlas')
+      .setURL(`https://discord.com/oauth2/authorize?client_id=${appId}&integration_type=1&scope=applications.commands`));
+  }
+  if (buttons.length) container.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
 
   return { components: [container], flags: (1 << 15) };
 }
