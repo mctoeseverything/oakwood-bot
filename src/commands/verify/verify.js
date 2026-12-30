@@ -68,7 +68,7 @@ module.exports = {
       const container = new ContainerBuilder()
         .addTextDisplayComponents(t =>
           t.setContent(
-            `### 🔵 Verification Session Active\nPlease click the button below to open your verification session. This link will expire in 10 minutes.`,
+            `### <:hourglass:1587883962402086993> Verification Session Active\nPlease click the button below to open your verification session. This link will expire in 10 minutes.`,
           ),
         )
         .addSeparatorComponents(s =>
