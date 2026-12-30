@@ -33,6 +33,12 @@ const RANK_MANAGER_ROLE_IDS = [
 const ROBLOX_GROUP_ID = '12183130';
 
 /**
+ * /promote, /demote and /changerank can't touch this Roblox rank or anything
+ * above it. Those changes are made by hand by Corporate.
+ */
+const MANUAL_RANK_MIN = 13;
+
+/**
  * Maps Roblox group rank numbers to Discord role IDs.
  * Add, remove, or edit entries as needed.
  *
@@ -72,4 +78,4 @@ const RANK_TO_ROLE = {
  */
 const MANAGED_ROLE_IDS = Object.values(RANK_TO_ROLE);
 
-module.exports = { ROBLOX_GROUP_ID, RANK_TO_ROLE, MANAGED_ROLE_IDS, ADMIN_ROLE_IDS, RANK_MANAGER_ROLE_IDS, ANNOUNCER_ROLE_IDS };
+module.exports = { MANUAL_RANK_MIN, ROBLOX_GROUP_ID, RANK_TO_ROLE, MANAGED_ROLE_IDS, ADMIN_ROLE_IDS, RANK_MANAGER_ROLE_IDS, ANNOUNCER_ROLE_IDS };

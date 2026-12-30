@@ -192,8 +192,21 @@ function logRankbanRemoved({ robloxName, robloxId, by, originalReason }) {
   });
 }
 
+function logRankBlocked({ action, robloxName, by, reason }) {
+  return sendLog({
+    emoji: '<:unallowed:1587663906669723789>',
+    title: `${action} Blocked`,
+    lines: [
+      `**Roblox:** @${robloxName}`,
+      `**Attempted By:** <@${by}>`,
+      `**Reason:** ${reason}`,
+    ],
+  });
+}
+
 module.exports = {
   setClient,
+  logRankBlocked,
   logRankban,
   logRankbanRemoved,
   logVerified,

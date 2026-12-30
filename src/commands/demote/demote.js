@@ -7,8 +7,8 @@ const {
 const { getRankban } = require('../../utils/rankbanStore');
 const axios = require('axios');
 const { getMemberByRobloxId } = require('../../utils/memberStore');
-const { ROBLOX_GROUP_ID, RANK_MANAGER_ROLE_IDS } = require('../../utils/rolesConfig');
-const { logRankChange } = require('../../utils/logger');
+const { ROBLOX_GROUP_ID, RANK_MANAGER_ROLE_IDS, MANUAL_RANK_MIN } = require('../../utils/rolesConfig');
+const { logRankChange, logRankBlocked } = require('../../utils/logger');
 const {
   fetchGroupRoles,
   fetchMembership,
@@ -39,6 +39,17 @@ async function errorReply(interaction, message) {
   return interaction.editReply({ components: [container], flags: (1 << 15) });
 }
 
+// Refuse a rank change on policy grounds, and record the attempt
+async function blockReply(interaction, message, note = '') {
+  await logRankBlocked({
+    action: 'Demotion',
+    robloxName: interaction.options.getString('roblox_username').trim(),
+    by: interaction.user.id,
+    reason: message.replace(/^<:\w+:\d+> /, ''),
+  });
+  return errorReply(interaction, message + note);
+}
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('demote')
@@ -57,7 +68,7 @@ module.exports = {
     await interaction.deferReply({ flags: (1 << 6) });
 
     if (!hasRankManagerRole(interaction.member)) {
-      return errorReply(interaction, '<:unallowed:1587663906669723789> You do not have permission to use rank management commands.');
+      return blockReply(interaction, '<:unallowed:1587663906669723789> You do not have permission to use rank management commands.');
     }
 
     const username = interaction.options.getString('roblox_username').trim();
@@ -82,6 +93,12 @@ if (rankban) {
         '### <:lock:1587968109292027954> Rank Change Failed\nThe person you are trying to change has a rankban active. Ask a member of Corporate for assistance.',
       ),
     );
+  await logRankBlocked({
+    action: 'Demotion',
+    robloxName: robloxUser.name,
+    by: interaction.user.id,
+    reason: 'This user has an active rank ban.',
+  });
   return interaction.editReply({ components: [container], flags: (1 << 15) });
 }
     let roles, executor, targetMembership;
@@ -103,13 +120,17 @@ if (rankban) {
     }
 
     if (executor.robloxId === robloxUser.id) {
-      return errorReply(interaction, 'You cannot change your own rank.');
+      return blockReply(interaction, 'You cannot change your own rank.');
     }
 
     const { index: currentIndex, role: oldRole } = resolveCurrentRole(roles, targetMembership);
 
+    if (oldRole?.rank >= MANUAL_RANK_MIN) {
+      return blockReply(interaction, `Rank changes cannot be applied to rank ${MANUAL_RANK_MIN} and higher. Please contact Corporate for a manual adjustment.`);
+    }
+
     if (oldRole && oldRole.rank >= executorRank) {
-      return errorReply(interaction, `You cannot demote **@${robloxUser.name}** — their current rank (**${oldRole.rank} — ${oldRole.name}**) is equal to or higher than yours (**${executorRank}**).${executorNote(executor)}`);
+      return blockReply(interaction, `You cannot demote **@${robloxUser.name}** — their current rank (**${oldRole.rank} — ${oldRole.name}**) is equal to or higher than yours (**${executorRank}**).`, executorNote(executor));
     }
 
     if (currentIndex <= 0) {
