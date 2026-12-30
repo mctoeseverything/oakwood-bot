@@ -373,15 +373,12 @@ app.get('/roblox-callback', async (req, res) => {
 
     // Auto-sync Roblox group roles (non-blocking, runs after page is sent)
     try {
-      const { RANK_TO_ROLE, ROBLOX_GROUP_ID } = require('./src/utils/rolesConfig');
-      const groupRes = await axios.get(
-        `https://groups.roblox.com/v2/users/${robloxId}/groups/roles`,
-      );
-      const groupEntry = groupRes.data.data.find(g => String(g.group.id) === String(ROBLOX_GROUP_ID));
-      const rankNumber = groupEntry?.role?.rank ?? 0;
+      const { RANK_TO_ROLE } = require('./src/utils/rolesConfig');
+      const { getTopRole } = require('./src/utils/robloxRanks');
+      const top = await getTopRole(robloxId);
 
       for (const [rank, discordRoleId] of Object.entries(RANK_TO_ROLE)) {
-        const shouldHave = groupEntry && String(rankNumber) === String(rank);
+        const shouldHave = top && String(top.rank) === String(rank);
         if (shouldHave) {
           await axios.put(
             `https://discord.com/api/guilds/${GUILD_ID}/members/${discordId}/roles/${discordRoleId}`,

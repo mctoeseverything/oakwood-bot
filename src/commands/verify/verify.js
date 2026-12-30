@@ -10,7 +10,7 @@ const {
 const axios = require('axios');
 const { getMemberByDiscordId, getMemberById, getMemberByRobloxId } = require('../../utils/memberStore');
 const { getFlagCount } = require('../../utils/flagStore');
-const { ROBLOX_GROUP_ID } = require('../../utils/rolesConfig');
+const { getTopRole } = require('../../utils/robloxRanks');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -181,18 +181,17 @@ async function handleWhois(interaction) {
 
   if (record.roblox_id) {
     try {
-      const [userRes, groupRes] = await Promise.all([
+      const [userRes, top] = await Promise.all([
         axios.get(`https://users.roblox.com/v1/users/${record.roblox_id}`),
-        axios.get(`https://groups.roblox.com/v2/users/${record.roblox_id}/groups/roles`),
+        getTopRole(record.roblox_id),
       ]);
 
       if (userRes.data.created) {
         robloxCreated = `<t:${Math.floor(new Date(userRes.data.created).getTime() / 1000)}:D>`;
       }
 
-      const groupEntry = groupRes.data.data?.find(g => String(g.group.id) === String(ROBLOX_GROUP_ID));
-      if (groupEntry) {
-        groupRole = groupEntry.role.name;
+      if (top) {
+        groupRole = top.name ?? 'Unknown';
       }
     } catch (err) {
       console.error('[Whois] Roblox fetch error:', err.message);

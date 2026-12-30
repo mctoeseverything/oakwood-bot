@@ -60,6 +60,14 @@ function resolveCurrentRole(roles, membership) {
   return { index: top ? roles.indexOf(top) : -1, role: top };
 }
 
+// A user's highest role in the group, or null if they aren't in it
+async function getTopRole(robloxId) {
+  const [roles, membership] = await Promise.all([fetchGroupRoles(), fetchMembership(robloxId)]);
+  if (!membership) return null;
+  const { role } = resolveCurrentRole(roles, membership);
+  return { rank: role?.rank ?? 0, name: role?.name ?? null };
+}
+
 // The rank of the person running the command, based on their linked Roblox account
 async function getExecutor(discordId, roles) {
   const record = await getMemberByDiscordId(discordId);
@@ -109,6 +117,7 @@ module.exports = {
   fetchMembership,
   heldRoles,
   resolveCurrentRole,
+  getTopRole,
   getExecutor,
   executorNote,
   setRank,
