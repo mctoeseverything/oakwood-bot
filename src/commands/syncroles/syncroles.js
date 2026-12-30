@@ -51,7 +51,7 @@ module.exports = {
       const container = new ContainerBuilder()
         .addTextDisplayComponents(t =>
           t.setContent(
-            `### 🔄 Roles Synced\nYour Discord roles were synced with your group rank and any gamepasses/badges you may own. If you believe your assigned roles are incorrect or still outdated, please contact support.`,
+            `### <:refresh:1587967438299856968> Roles Synced\nYour Discord roles were synced with your group rank and any gamepasses/badges you may own. If you believe your assigned roles are incorrect or still outdated, please contact support.`,
           ),
         )
         .addSeparatorComponents(s =>

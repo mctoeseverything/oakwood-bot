@@ -221,7 +221,7 @@ async function handleWhois(interaction) {
 
   const container = new ContainerBuilder()
     .addTextDisplayComponents(t =>
-      t.setContent(`### 🔍 About User @${targetUsername}\n`),
+      t.setContent(`### <:search:1587883200330596554> About User @${targetUsername}\n`),
     )
     .addSeparatorComponents(s =>
       s.setDivider(true).setSpacing(SeparatorSpacingSize.Large),

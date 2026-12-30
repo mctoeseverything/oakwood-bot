@@ -102,7 +102,7 @@ module.exports = {
 
       const container = new ContainerBuilder()
         .addTextDisplayComponents(t =>
-          t.setContent(`### 🔴 Unverified\nYour verification status has been revoked. You can verify again at any time.`),
+          t.setContent(`### <:curvearrowleft:1587968838912188437> Unverified\nYour verification status has been revoked. You can verify again at any time.`),
         );
 
       await logUnverified({ discordId: interaction.user.id, discordName: interaction.user.username, memberId: record.member_id, by: interaction.user.id });

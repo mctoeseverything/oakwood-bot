@@ -8,6 +8,7 @@ const {
 const axios = require('axios');
 const { addRankban } = require('../../utils/rankbanStore');
 const { ADMIN_ROLE_IDS } = require('../../utils/rolesConfig');
+const { logRankban } = require('../../utils/logger');
 
 async function resolveRobloxUser(username) {
   const res = await axios.post(
@@ -67,9 +68,10 @@ module.exports = {
     }
 
     await addRankban(robloxUser.name, robloxUser.id, reason, interaction.user.id);
+    await logRankban({ robloxName: robloxUser.name, robloxId: robloxUser.id, by: interaction.user.id, reason });
 
     const container = new ContainerBuilder()
-      .addTextDisplayComponents(t => t.setContent('### 🔒 Rank Ban Applied'))
+      .addTextDisplayComponents(t => t.setContent('### <:lock:1587968109292027954> Rank Ban Applied'))
       .addSeparatorComponents(s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large))
       .addTextDisplayComponents(t =>
         t.setContent([

@@ -105,7 +105,7 @@ if (rankban) {
   const container = new ContainerBuilder()
     .addTextDisplayComponents(t =>
       t.setContent(
-        '### 🔒 Rank Change Failed\nThe person you are trying to change has a rankban active. Ask a member of Corporate for assistance.',
+        '### <:lock:1587968109292027954> Rank Change Failed\nThe person you are trying to change has a rankban active. Ask a member of Corporate for assistance.',
       ),
     );
   return interaction.editReply({ components: [container], flags: (1 << 15) });

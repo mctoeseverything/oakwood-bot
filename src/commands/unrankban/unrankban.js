@@ -8,6 +8,7 @@ const {
 const axios = require('axios');
 const { removeRankban, getRankban } = require('../../utils/rankbanStore');
 const { ADMIN_ROLE_IDS } = require('../../utils/rolesConfig');
+const { logRankbanRemoved } = require('../../utils/logger');
 
 async function resolveRobloxUser(username) {
   const res = await axios.post(
@@ -67,11 +68,12 @@ module.exports = {
     }
 
     await removeRankban(robloxUser.id);
+    await logRankbanRemoved({ robloxName: robloxUser.name, robloxId: robloxUser.id, by: interaction.user.id, originalReason: existing.reason });
 
     const bannedAt = `<t:${Math.floor(new Date(existing.banned_at).getTime() / 1000)}:D>`;
 
     const container = new ContainerBuilder()
-      .addTextDisplayComponents(t => t.setContent('### 🔓 Rank Ban Removed'))
+      .addTextDisplayComponents(t => t.setContent('### <:unlock:1587968251080740905> Rank Ban Removed'))
       .addSeparatorComponents(s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large))
       .addTextDisplayComponents(t =>
         t.setContent([

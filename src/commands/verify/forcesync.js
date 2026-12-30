@@ -63,7 +63,7 @@ module.exports = {
 
       const container = new ContainerBuilder()
         .addTextDisplayComponents(t =>
-          t.setContent(`### 🔄 Force Sync — <@${target.id}>\nSynced **@${record.roblox_name}** (${record.member_id})`),
+          t.setContent(`### <:refresh:1587967438299856968> Force Sync — <@${target.id}>\nSynced **@${record.roblox_name}** (${record.member_id})`),
         )
         .addSeparatorComponents(s =>
           s.setDivider(true).setSpacing(SeparatorSpacingSize.Large),

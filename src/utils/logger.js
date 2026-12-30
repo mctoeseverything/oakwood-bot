@@ -57,7 +57,7 @@ function logVerified({ discordId, discordName, robloxId, robloxName, memberId })
 function logUnverified({ discordId, discordName, memberId, by }) {
   const self = by === discordId;
   return sendLog({
-    emoji: '🔴',
+    emoji: '<:curvearrowleft:1587968838912188437>',
     title: self ? 'User Unverified' : 'User Force Unverified',
     lines: [
       `**Member ID:** \`${memberId}\``,
@@ -69,7 +69,7 @@ function logUnverified({ discordId, discordName, memberId, by }) {
 
 function logForceUnverified({ discordId, discordName, memberId, by, reason }) {
   return sendLog({
-    emoji: '🔴',
+    emoji: '<:curvearrowleft:1587968838912188437>',
     title: 'Force Unverified',
     lines: [
       `**Member ID:** \`${memberId}\``,
@@ -87,7 +87,7 @@ function logForceSync({ discordId, robloxName, memberId, by, addedRoles, removed
   if (changes.length === 0) changes.push('*No role changes*');
 
   return sendLog({
-    emoji: '🔄',
+    emoji: '<:refresh:1587967438299856968>',
     title: 'Force Sync',
     lines: [
       `**Member ID:** \`${memberId}\``,
@@ -106,7 +106,7 @@ function logSyncRoles({ discordId, robloxName, memberId, addedRoles, removedRole
   if (changes.length === 0) changes.push('*No role changes*');
 
   return sendLog({
-    emoji: '🔄',
+    emoji: '<:refresh:1587967438299856968>',
     title: 'Role Sync',
     lines: [
       `**Member ID:** \`${memberId}\``,
@@ -131,7 +131,7 @@ function logBlacklistAdd({ type, accountId, by }) {
 
 function logBlacklistRemove({ type, accountId, by }) {
   return sendLog({
-    emoji: '✏️',
+    emoji: '<:pencil:1587657390461947965>',
     title: 'Blacklist Removed',
     lines: [
       `**Type:** ${type === 'discord' ? 'Discord' : 'Roblox'} ID`,
@@ -154,7 +154,7 @@ function logBlacklistBlocked({ type, accountId }) {
 
 function logRankChange({ discordId, robloxName, memberId, by, oldRank, newRank, action, reason }) {
   return sendLog({
-    emoji: action === 'Promoted' ? '⬆️' : action === 'Demoted' ? '⬇️' : '🔢',
+    emoji: action === 'Promoted' ? '<:uparrow:1587882551303999548>' : action === 'Demoted' ? '<:downarrow:1587882642290905329>' : '🔢',
     title: `Rank ${action}`,
     lines: [
       `**Member ID:** ${memberId ?? 'Not assigned'}`,
@@ -168,8 +168,34 @@ function logRankChange({ discordId, robloxName, memberId, by, oldRank, newRank, 
   });
 }
 
+function logRankban({ robloxName, robloxId, by, reason }) {
+  return sendLog({
+    emoji: '<:lock:1587968109292027954>',
+    title: 'Rank Ban Applied',
+    lines: [
+      `**Roblox:** @${robloxName} (ID: \`${robloxId}\`)`,
+      `**By:** <@${by}>`,
+      `**Reason:** ${reason}`,
+    ],
+  });
+}
+
+function logRankbanRemoved({ robloxName, robloxId, by, originalReason }) {
+  return sendLog({
+    emoji: '<:unlock:1587968251080740905>',
+    title: 'Rank Ban Removed',
+    lines: [
+      `**Roblox:** @${robloxName} (ID: \`${robloxId}\`)`,
+      `**By:** <@${by}>`,
+      `**Original Reason:** ${originalReason}`,
+    ],
+  });
+}
+
 module.exports = {
   setClient,
+  logRankban,
+  logRankbanRemoved,
   logVerified,
   logUnverified,
   logForceUnverified,

@@ -79,7 +79,7 @@ if (rankban) {
   const container = new ContainerBuilder()
     .addTextDisplayComponents(t =>
       t.setContent(
-        '### 🔒 Rank Change Failed\nThe person you are trying to change has a rankban active. Ask a member of Corporate for assistance.',
+        '### <:lock:1587968109292027954> Rank Change Failed\nThe person you are trying to change has a rankban active. Ask a member of Corporate for assistance.',
       ),
     );
   return interaction.editReply({ components: [container], flags: (1 << 15) });
@@ -140,7 +140,7 @@ if (rankban) {
     }
 
     const container = new ContainerBuilder()
-      .addTextDisplayComponents(t => t.setContent('### ⬇️ Demoted'))
+      .addTextDisplayComponents(t => t.setContent('### <:downarrow:1587882642290905329> Demoted'))
       .addSeparatorComponents(s => s.setDivider(true).setSpacing(SeparatorSpacingSize.Large))
       .addTextDisplayComponents(t =>
         t.setContent([
