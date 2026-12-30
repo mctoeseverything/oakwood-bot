@@ -9,56 +9,14 @@ const axios = require('axios');
 const { getMemberByRobloxId } = require('../../utils/memberStore');
 const { ROBLOX_GROUP_ID, RANK_MANAGER_ROLE_IDS } = require('../../utils/rolesConfig');
 const { logRankChange } = require('../../utils/logger');
-
-const OC_BASE = 'https://apis.roblox.com/cloud/v2';
-
-function ocHeaders() {
-  return { 'x-api-key': process.env.ROBLOX_OPEN_CLOUD_KEY };
-}
-
-async function fetchGroupRoles() {
-  let allRoles = [];
-  let nextPageToken = null;
-  do {
-    const params = { maxPageSize: 20 };
-    if (nextPageToken) params.pageToken = nextPageToken;
-    const res = await axios.get(
-      `${OC_BASE}/groups/${ROBLOX_GROUP_ID}/roles`,
-      { headers: ocHeaders(), params },
-    );
-    allRoles = allRoles.concat(res.data.groupRoles ?? []);
-    nextPageToken = res.data.nextPageToken ?? null;
-  } while (nextPageToken);
-
-  return allRoles
-    .filter(r => r.rank !== 0)
-    .map(r => ({ ...r, name: r.displayName ?? r.name ?? String(r.rank) }))
-    .sort((a, b) => a.rank - b.rank);
-}
-
-async function fetchMembership(robloxUserId) {
-  try {
-    const res = await axios.get(
-      `${OC_BASE}/groups/${ROBLOX_GROUP_ID}/memberships`,
-      {
-        headers: ocHeaders(),
-        params: { filter: `user == 'users/${robloxUserId}'` },
-      },
-    );
-    return (res.data.groupMemberships ?? [])[0] ?? null;
-  } catch (err) {
-    if (err.response?.status === 404) return null;
-    throw err;
-  }
-}
-
-async function updateMembership(membershipPath, rolePath) {
-  await axios.patch(
-    `${OC_BASE}/${membershipPath}`,
-    { role: rolePath },
-    { headers: { ...ocHeaders(), 'Content-Type': 'application/json' } },
-  );
-}
+const {
+  fetchGroupRoles,
+  fetchMembership,
+  resolveCurrentRole,
+  getExecutor,
+  executorNote,
+  setRank,
+} = require('../../utils/robloxRanks');
 
 async function resolveRobloxUser(username) {
   const res = await axios.post(
@@ -73,22 +31,6 @@ async function resolveRobloxUser(username) {
 function hasRankManagerRole(member) {
   if (!Array.isArray(RANK_MANAGER_ROLE_IDS) || RANK_MANAGER_ROLE_IDS.length === 0) return false;
   return member.roles.cache.some(r => RANK_MANAGER_ROLE_IDS.includes(r.id));
-}
-
-async function getExecutorRank(interaction, roles) {
-  const { getMemberByDiscordId } = require('../../utils/memberStore');
-  const record = await getMemberByDiscordId(interaction.user.id);
-  if (!record?.roblox_id) return 0;
-  const membership = await fetchMembership(record.roblox_id);
-  if (!membership) return 0;
-  const roleId = membership.role.split('/').pop();
-  return roles.find(r => String(r.id) === roleId)?.rank ?? 0;
-}
-
-function resolveCurrentRole(roles, membership) {
-  const roleId = membership.role.split('/').pop();
-  const index = roles.findIndex(r => String(r.id) === roleId);
-  return { index, role: index !== -1 ? roles[index] : null };
 }
 
 async function errorReply(interaction, message) {
@@ -169,11 +111,11 @@ if (rankban) {
   return interaction.editReply({ components: [container], flags: (1 << 15) });
 }
 
-    let roles, executorRank, targetMembership;
+    let roles, executor, targetMembership;
     try {
       roles = await fetchGroupRoles();
-      [executorRank, targetMembership] = await Promise.all([
-        getExecutorRank(interaction, roles),
+      [executor, targetMembership] = await Promise.all([
+        getExecutor(interaction.user.id, roles),
         fetchMembership(robloxUser.id),
       ]);
     } catch (err) {
@@ -181,13 +123,13 @@ if (rankban) {
       return errorReply(interaction, 'Failed to fetch data from Roblox. Please try again.');
     }
 
+    const executorRank = executor.rank;
+
     if (!targetMembership) {
       return errorReply(interaction, `**@${robloxUser.name}** is not in the Roblox group.`);
     }
 
-    const { getMemberByDiscordId } = require('../../utils/memberStore');
-    const executorRecord = await getMemberByDiscordId(interaction.user.id);
-    if (executorRecord?.roblox_id === robloxUser.id) {
+    if (executor.robloxId === robloxUser.id) {
       return errorReply(interaction, 'You cannot change your own rank.');
     }
 
@@ -197,19 +139,17 @@ if (rankban) {
     }
 
     if (selectedRank >= executorRank) {
-      return errorReply(interaction, `You cannot set someone to a rank equal to or higher than your own (**${executorRank}**).`);
+      return errorReply(interaction, `You cannot set someone to a rank equal to or higher than your own (**${executorRank}**).${executorNote(executor)}`);
     }
 
     const { role: oldRole } = resolveCurrentRole(roles, targetMembership);
 
     if (oldRole && oldRole.rank >= executorRank) {
-      return errorReply(interaction, `You cannot change the rank of someone whose rank (**${oldRole.rank} — ${oldRole.name}**) is equal to or higher than yours (**${executorRank}**).`);
+      return errorReply(interaction, `You cannot change the rank of someone whose rank (**${oldRole.rank} — ${oldRole.name}**) is equal to or higher than yours (**${executorRank}**).${executorNote(executor)}`);
     }
 
     try {
-        console.log('[ChangeRank Debug] membership.path:', targetMembership.path);
-console.log('[ChangeRank Debug] newRole.path:', newRole.path);
-      await updateMembership(targetMembership.path, newRole.path);
+      await setRank(roles, targetMembership, newRole);
     } catch (err) {
       console.error('[ChangeRank] Update error:', err.response?.data ?? err.message);
       return errorReply(interaction, 'Failed to update rank on Roblox. Make sure your Open Cloud key has group write access.');
