@@ -55,14 +55,13 @@ module.exports = {
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setLabel('Open Session')
-          .setEmoji('🔗')
           .setStyle(ButtonStyle.Link)
           .setURL(url),
         new ButtonBuilder()
           .setCustomId('verify:noop')
           .setLabel('Never share this link with someone else!')
-          .setEmoji('<:yallert:1587663686774956113>')
-          .setStyle(ButtonStyle.Danger)
+          .setEmoji('<:alert:1587661981601501324>')
+          .setStyle(ButtonStyle.Secondary)
           .setDisabled(true),
       );
 
@@ -94,7 +93,7 @@ async function handlePanel(interaction) {
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setLabel('Help & Instructions')
-      .setEmoji('🔗')
+      .setEmoji('<:info:1587664082444746903>')
       .setStyle(ButtonStyle.Link)
       .setURL('https://discord.com/channels/1427496000137728032/1432571138894205090'),
   );
@@ -102,7 +101,7 @@ async function handlePanel(interaction) {
   const container = new ContainerBuilder()
     .addTextDisplayComponents(t =>
       t.setContent(
-        `### 🌐 Server Verification\nTo verify your identity and gain access to our server, please verify your Discord account and your Roblox account. We do not store sensitive information.`,
+        `### <:stamp:1587882418910658652> Server Verification\nTo verify your identity and gain access to our server, please verify your Discord account and your Roblox account. We do not store sensitive information.`,
       ),
     )
     .addSeparatorComponents(s =>

@@ -238,7 +238,7 @@ app.get('/roblox-callback', async (req, res) => {
       if (warning) {
         await axios.post(
           `https://discord.com/api/v10/channels/${MOD_LOG_CHANNEL_ID}/messages`,
-          { content: warning, allowed_mentions: { parse: [] } },
+          warning,
           { headers: { Authorization: `Bot ${BOT_TOKEN}` } },
         );
       }
@@ -288,7 +288,7 @@ app.get('/roblox-callback', async (req, res) => {
             components: [
               {
                 type: 10,
-                content: `### 🟢 Verification Successful\nThe verification process has been completed and you have been granted access to the server. Your two accounts below were linked.`,
+                content: `### <:success:1587663343479689398> Verification Successful\nThe verification process has been completed and you have been granted access to the server. Your two accounts below were linked.`,
               },
               {
                 type: 14,
