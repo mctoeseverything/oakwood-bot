@@ -7,6 +7,7 @@ const { addFlag, getFlagCount } = require('./src/utils/flagStore');
 const { checkBanEvasion } = require('./src/utils/banEvasion');
 const { MOD_LOG_CHANNEL_ID } = require('./src/utils/moderationConfig');
 const { signState, readState, startSession } = require('./src/utils/verifyState');
+const { homePage, successPage, errorPage, privacyPage, termsPage } = require('./src/web/pages');
 
 const app = express();
 
@@ -44,67 +45,10 @@ async function sendVerifyLog({ emoji, title, lines }) {
 // ── Health check (for keep-alive ping) ──────────────────────────────────────
 app.get('/health', (req, res) => res.send('OK'));
 
-// ── Privacy Policy ───────────────────────────────────────────────────────────
-app.get('/privacy', (req, res) => {
-  res.send(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>Amber Corporation — Privacy Policy</title>
-        <style>
-          body { font-family: sans-serif; background: #1e1f22; color: #dbdee1; max-width: 720px; margin: 60px auto; padding: 0 24px; line-height: 1.7; }
-          h1 { color: #fff; } h2 { color: #fff; margin-top: 32px; }
-          a { color: #5865f2; } p { color: #b5bac1; }
-        </style>
-      </head>
-      <body>
-        <h1>Privacy Policy</h1>
-        <p>Last updated: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-        <h2>What We Collect</h2>
-        <p>When you verify through Amber Corporation, we collect and store your Discord user ID, Discord username, and your Roblox user ID and username.</p>
-        <h2>How We Use It</h2>
-        <p>This information is used solely to link your Discord and Roblox accounts for the purpose of granting access to the Amber Corporation Discord server. We do not sell, share, or distribute your data to any third parties.</p>
-        <h2>Data Storage</h2>
-        <p>Your data is stored securely and is only accessible to Amber Corporation server administrators.</p>
-        <h2>Data Removal</h2>
-        <p>You may request removal of your data at any time by contacting a server administrator.</p>
-        <h2>Contact</h2>
-        <p>For any privacy concerns, please reach out via our Discord server.</p>
-      </body>
-    </html>
-  `);
-});
-
-// ── Terms of Service ─────────────────────────────────────────────────────────
-app.get('/terms', (req, res) => {
-  res.send(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>Amber Corporation — Terms of Service</title>
-        <style>
-          body { font-family: sans-serif; background: #1e1f22; color: #dbdee1; max-width: 720px; margin: 60px auto; padding: 0 24px; line-height: 1.7; }
-          h1 { color: #fff; } h2 { color: #fff; margin-top: 32px; }
-          a { color: #5865f2; } p { color: #b5bac1; }
-        </style>
-      </head>
-      <body>
-        <h1>Terms of Service</h1>
-        <p>Last updated: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-        <h2>Acceptance</h2>
-        <p>By using the Amber Corporation verification system, you agree to these terms.</p>
-        <h2>Use of Service</h2>
-        <p>This verification system is intended solely for members of the Amber Corporation Discord server. You agree to provide accurate account information during verification.</p>
-        <h2>Account Linking</h2>
-        <p>By verifying, you consent to your Discord and Roblox accounts being linked in our system for the purpose of server access management.</p>
-        <h2>Termination</h2>
-        <p>Amber Corporation reserves the right to revoke server access at any time for violations of server rules.</p>
-        <h2>Contact</h2>
-        <p>For any questions, please reach out via our Discord server.</p>
-      </body>
-    </html>
-  `);
-});
+// ── Pages ────────────────────────────────────────────────────────────────────
+app.get('/', (req, res) => res.send(homePage()));
+app.get('/privacy', (req, res) => res.send(privacyPage()));
+app.get('/terms', (req, res) => res.send(termsPage()));
 
 // ── Step 1: Discord OAuth2 ───────────────────────────────────────────────────
 app.get('/verify', (req, res) => {
@@ -126,10 +70,10 @@ app.get('/verify', (req, res) => {
 // ── Step 2: Discord callback → then redirect to Roblox OAuth2 ───────────────
 app.get('/callback', async (req, res) => {
   const { code, state } = req.query;
-  if (!code) return res.send('<h2>❌ No code provided.</h2>');
+  if (!code) return res.send(errorPage('No code provided.'));
 
   const started = readState(state, req);
-  if (!started) return res.send('<h2>❌ This verification link is invalid or expired. Please click Begin Verification again.</h2>');
+  if (!started) return res.send(errorPage('This verification link is invalid or expired. Please click Begin Verification again.'));
   const interactionToken = started.token ?? null;
   const appId = started.appId ?? null;
 
@@ -159,7 +103,7 @@ app.get('/callback', async (req, res) => {
     // Check Discord blacklist
     if (await isBlacklisted('discord', discordId)) {
       await sendVerifyLog({ emoji: '<:unallowed:1587663906669723789>', title: 'Verification Blocked (Blacklisted)', lines: [`**Type:** Discord ID`, `**Account ID:** \`${discordId}\``] });
-      return res.send('<h2>❌ Something went wrong during verification. Please try again.</h2>');
+      return res.send(errorPage('Something went wrong during verification. Please try again.'));
     }
 
     // Store Discord info in state and redirect to Roblox OAuth2
@@ -184,17 +128,17 @@ app.get('/callback', async (req, res) => {
 
   } catch (err) {
     console.error('[Verify] Discord OAuth error:', err.response?.data ?? err.message);
-    res.send('<h2>❌ Something went wrong during Discord verification. Please try again.</h2>');
+    res.send(errorPage('Something went wrong during Discord verification. Please try again.'));
   }
 });
 
 // ── Step 3: Roblox callback → link accounts ──────────────────────────────────
 app.get('/roblox-callback', async (req, res) => {
   const { code, state } = req.query;
-  if (!code) return res.send('<h2>❌ No Roblox code provided.</h2>');
+  if (!code) return res.send(errorPage('No Roblox code provided.'));
 
   const decoded = readState(state, req);
-  if (!decoded?.discordId) return res.send('<h2>❌ This verification link is invalid or expired. Please click Begin Verification again.</h2>');
+  if (!decoded?.discordId) return res.send(errorPage('This verification link is invalid or expired. Please click Begin Verification again.'));
   const { discordId, discordUsername, interactionToken, appId } = decoded;
 
   try {
@@ -226,7 +170,7 @@ app.get('/roblox-callback', async (req, res) => {
     // Check Roblox blacklist
     if (await isBlacklisted('roblox', robloxId)) {
       await sendVerifyLog({ emoji: '<:unallowed:1587663906669723789>', title: 'Verification Blocked (Blacklisted)', lines: [`**Type:** Roblox ID`, `**Account ID:** \`${robloxId}\``] });
-      return res.send('<h2>❌ Something went wrong during verification. Please try again.</h2>');
+      return res.send(errorPage('Something went wrong during verification. Please try again.'));
     }
 
     // Save both accounts to DB
@@ -313,32 +257,7 @@ app.get('/roblox-callback', async (req, res) => {
       }
     }
 
-    res.send(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Amber Corporation — Verified</title>
-          <style>
-            body { font-family: sans-serif; background: #1e1f22; color: #fff; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-            .card { background: #2b2d31; border-radius: 12px; padding: 40px 48px; max-width: 420px; text-align: center; box-shadow: 0 4px 24px rgba(0,0,0,0.4); }
-            h2 { margin: 0 0 8px; font-size: 1.6rem; }
-            p { color: #b5bac1; margin: 6px 0; }
-            .id { background: #1e1f22; border-radius: 8px; padding: 12px 20px; margin: 20px 0; font-size: 1.4rem; font-weight: bold; letter-spacing: 2px; color: #5865f2; }
-            .close { margin-top: 16px; font-size: 0.85rem; color: #6d6f78; }
-          </style>
-        </head>
-        <body>
-          <div class="card">
-            <h2>✅ ${isNew ? 'Verified!' : 'Already Verified'}</h2>
-            <p>${isNew ? "You've been successfully verified." : 'Your accounts have been updated.'}</p>
-            <div class="id">${member.member_id}</div>
-            <p>Discord: <b>${discordUsername}</b></p>
-            <p>Roblox: <b>@${robloxUsername}</b></p>
-            <p class="close">You can close this tab.</p>
-          </div>
-        </body>
-      </html>
-    `);
+    res.send(successPage({ isNew, memberId: member.member_id, discordUsername, robloxUsername }));
 
     console.log(`[Verify] ${isNew ? 'New' : 'Returning'} member: ${discordUsername} + @${robloxUsername} → ${member.member_id}`);
 
@@ -393,7 +312,7 @@ app.get('/roblox-callback', async (req, res) => {
 
   } catch (err) {
     console.error('[Verify] Roblox OAuth error:', err.response?.data ?? err.message);
-    res.send('<h2>❌ Something went wrong during Roblox verification. Please try again.</h2>');
+    res.send(errorPage('Something went wrong during Roblox verification. Please try again.'));
   }
 });
 
